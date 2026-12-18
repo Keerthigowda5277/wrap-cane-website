@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wrap Cane Orders</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff5e7;color:#29180f;font:16px/1.5 Arial,system-ui,sans-serif}button,input,select{font:inherit}button,select{cursor:pointer}button,.btn{border:0;border-radius:12px;padding:11px 16px;background:#a63f1d;color:white;font-weight:700;text-decoration:none;display:inline-block}button:disabled{opacity:.5;cursor:default}.secondary{background:#513829}.green{background:#18764d}.outline{background:white;color:#513829;border:1px solid #ddcbb8}header{background:#24140d;color:white;padding:14px max(18px,5vw);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:.08em}.brand img{width:50px;height:50px;object-fit:cover;border-radius:50%;border:2px solid #e8a642}.brand small{display:block;font-size:10px;color:#f2bd83;letter-spacing:.16em}header a{color:#ffcf8a}main{max-width:1120px;margin:auto;padding:28px 18px 65px}h1,h2,h3,p{margin-top:0}h1{font-size:clamp(32px,6vw,58px);line-height:1.05;margin-bottom:12px}h2{font-size:25px;margin-bottom:12px}.muted{color:#796556}.hero{background:linear-gradient(125deg,#29170e,#65351c);color:white;padding:clamp(24px,6vw,60px);border-radius:24px;display:flex;gap:22px;align-items:center;justify-content:space-between;margin-bottom:26px}.hero img{width:clamp(85px,20vw,180px);border-radius:50%;border:4px solid #e8a642}.kicker{font-weight:900;font-size:12px;letter-spacing:.17em;color:#d77a31}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.card{background:white;border:1px solid #eadcc9;border-radius:18px;padding:19px;box-shadow:0 5px 20px #5631140b}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.stack{display:grid;gap:12px}.section{margin-top:26px}.price{font-weight:900;color:#a63f1d}.tag{background:#f4e4cf;border-radius:99px;padding:4px 10px;font-weight:700;font-size:13px}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}input,select{border:1px solid #d8c4ae;background:white;color:#29180f;border-radius:10px;padding:10px;max-width:100%}label{font-weight:700;display:grid;gap:5px}.notice{padding:14px;border-radius:12px;background:#e2f2e5;color:#215a36}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tabs button.active{background:#a63f1d;color:white}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.stat{font-size:27px;font-weight:900}.bill{background:white;border:1px solid #ddd;padding:22px;max-width:420px;margin:20px auto;color:#222}.bill hr{border:0;border-top:1px dashed #999}.bill h2{text-align:center}.bill .row{margin:7px 0}.bill-actions{max-width:420px;margin:auto;display:flex;gap:8px;flex-wrap:wrap}[hidden]{display:none!important}@media print{body{background:white}header,main,.bill-actions{display:none!important}#billArea{display:block!important}.bill{border:0;margin:0;max-width:80mm}}@media(max-width:480px){.hero{align-items:flex-start}.hero img{width:72px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><img src="/wrap-cane-logo.jpg" alt="Wrap Cane logo"><span>WRAP CANE<small>AUTHENTIC STYLE</small></span></div><a id="switchLink" href="/shop">Shop dashboard</a></header>
+<main id="customer" hidden>
+<section class="hero"><div><div class="kicker">HOT • FRESH</div><h1>Wrap Cane</h1><p>Choose your favourites and place your order for your table.</p></div><img src="/wrap-cane-logo.jpg" alt=""></section>
+<div class="row"><h2>Menu</h2><button class="secondary" id="showCart">Cart (0)</button></div>
+<div class="tabs" id="categories"></div><div class="grid" id="menu"></div>
+<section class="section card" id="cartPanel" hidden><h2>Your cart</h2><div class="stack" id="cartItems"></div><p class="price" id="cartTotal"></p><label>Table number<select id="table"><option value="">Choose a table</option></select></label><p class="muted">Pay at the shop by cash or UPI.</p><button class="green" id="placeOrder">Place order</button><p id="orderMessage" role="status"></p></section>
+<section class="section card"><h2>Your order history</h2><div id="history" class="stack"></div></section>
+</main>
+<main id="shop" hidden>
+<div class="row"><div><div class="kicker">WRAP CANE</div><h1>Shop dashboard</h1></div><a class="btn outline" href="/">Open customer menu</a></div>
+<section class="section"><div class="row"><h2>Daily sales</h2><label>Sales date<input id="salesDate" type="date"></label></div><div class="stats" id="stats"></div><div class="card section"><h3>Items sold</h3><div id="salesItems" class="stack"></div></div></section>
+<section class="section"><div class="row"><h2>Incoming orders</h2><span class="tag">Updates automatically</span></div><div id="orders" class="stack"></div></section>
+</main>
+<section id="billArea" hidden><div class="bill" id="bill"></div><div class="bill-actions"><button class="green" onclick="window.print()">Print bill</button><button class="secondary" id="closeBill">Close</button></div></section>
+<script>
+const $=id=>document.getElementById(id), money=n=>'₹'+n, isShop=location.pathname==='/shop';
+const fmtDate=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(d));
+const time=d=>new Date(d).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'});
+async function api(url,data){const r=await fetch(url,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await r.json();if(!r.ok)throw Error(result.error||'Could not complete request');return result}
+function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
+function btn(text,fn,cls){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b}
+let menu=[],cart=[],category='Rolls',historyIds=JSON.parse(localStorage.getItem('wcHistory')||'[]');
+function drawMenu(){
+  $('categories').replaceChildren(...[...new Set(menu.map(p=>p.category))].map(c=>btn(c,()=>{category=c;drawMenu()},c===category?'active':'outline')));
+  $('menu').replaceChildren(...menu.filter(p=>p.category===category).map(p=>{
+    const card=el('article',undefined,'card'), title=el('h3',p.name), price=el('p',money(p.price),'price');
+    const qty=el('select');for(let i=1;i<=20;i++){const o=el('option',String(i));o.value=i;qty.append(o)}
+    const controls=el('div',undefined,'controls');controls.append(qty,btn('Add to cart',()=>{const q=Number(qty.value);const old=cart.find(x=>x.id===p.id);if(old){if(old.qty+q>20){alert('Choose up to 20 of each item per order.');return}old.qty+=q}else cart.push({...p,qty:q});drawCart()},'green'));
+    card.append(title,price,controls);return card;
+  }));
+}
+function drawCart(){
+  $('showCart').textContent='Cart ('+cart.reduce((s,x)=>s+x.qty,0)+')';
+  $('cartItems').replaceChildren(...cart.map(x=>{const row=el('div',undefined,'row');row.append(el('span',x.qty+' × '+x.name),el('strong',money(x.qty*x.price)),btn('Remove',()=>{cart=cart.filter(y=>y!==x);drawCart()},'outline'));return row}));
+  $('cartTotal').textContent='Total '+money(cart.reduce((s,x)=>s+x.qty*x.price,0));
+  $('placeOrder').disabled=!cart.length;
+}
+async function drawHistory(){
+  const list=$('history');list.replaceChildren();
+  if(!historyIds.length){list.append(el('p','Your orders will appear here on this browser.','muted'));return}
+  const orders=await api('/api/orders');
+  for(const o of orders.filter(x=>historyIds.includes(x.id)).reverse()){
+    const card=el('div',undefined,'card');card.append(el('strong','Order #'+o.id+' • '+o.status),el('p',o.items.map(x=>x.qty+' × '+x.name).join(', ')),el('span',money(o.total)+' • '+o.payment,'muted'));list.append(card);
+  }
+}
+async function place(){
+  const table=Number($('table').value);if(!table){$('orderMessage').textContent='Choose your table number.';return}
+  $('placeOrder').disabled=true;
+  try{const o=await api('/api/orders',{table,items:cart.map(x=>({id:x.id,qty:x.qty}))});historyIds.push(o.id);localStorage.setItem('wcHistory',JSON.stringify(historyIds));cart=[];drawCart();$('orderMessage').className='notice';$('orderMessage').textContent='Order #'+o.id+' sent to the shop. Track it in your order history below.';await drawHistory()}
+  catch(e){$('orderMessage').textContent=e.message;$('placeOrder').disabled=false}
+}
+function billView(o){
+  const bill=$('bill');bill.replaceChildren(el('h2','WRAP CANE'),el('p','Maddur, Mandya, Karnataka 571428','muted'),el('hr'),el('p','Bill '+(o.bill?.number||'WC-'+String(o.id).padStart(5,'0'))+' • '+time(o.bill?.created||o.created)),el('p','Order #'+o.id+' • Table '+o.table));
+  for(const x of o.items){const row=el('div',undefined,'row');row.append(el('span',x.qty+' × '+x.name+' @ '+money(x.price)),el('strong',money(x.qty*x.price)));bill.append(row)}
+  bill.append(el('hr'),el('h3','Total '+money(o.total)),el('p','Payment '+o.payment),el('p','Thank you for visiting Wrap Cane.'));
+  $('billArea').hidden=false;window.scrollTo(0,0);
+}
+async function updateOrder(id,change){try{const o=await api('/api/orders/'+id,change);await drawShop();return o}catch(e){alert(e.message);return null}}
+let lastShopView='';
+async function drawShop(){
+  const orders=await api('/api/orders');const date=$('salesDate').value;
+  const signature=JSON.stringify([date,orders]);if(signature===lastShopView)return;lastShopView=signature;
+  const paid=orders.filter(o=>o.payment!=='Unpaid'&&o.status!=='Cancelled'&&o.paidAt&&fmtDate(o.paidAt)===date);
+  const total=paid.reduce((s,o)=>s+o.total,0);
+  $('stats').replaceChildren(...[['Sales',money(total)],['Paid bills',paid.length],['Cash',money(paid.filter(o=>o.payment==='Cash').reduce((s,o)=>s+o.total,0))],['UPI',money(paid.filter(o=>o.payment==='UPI').reduce((s,o)=>s+o.total,0))]].map(([label,value])=>{const c=el('div',undefined,'card');c.append(el('div',label,'muted'),el('div',String(value),'stat'));return c}));
+  const sold=new Map();for(const o of paid)for(const x of o.items){const s=sold.get(x.name)||{qty:0,total:0};s.qty+=x.qty;s.total+=x.qty*x.price;sold.set(x.name,s)}
+  $('salesItems').replaceChildren(...(sold.size?[...sold].sort((a,b)=>b[1].qty-a[1].qty).map(([name,s])=>{const r=el('div',undefined,'row');r.append(el('span',name+' · '+s.qty+' sold'),el('strong',money(s.total)));return r}):[el('p','No paid bills for this date.','muted')]));
+  const cards=orders.slice().reverse().map(o=>{
+    const c=el('article',undefined,'card');const head=el('div',undefined,'row');head.append(el('h3','Order #'+o.id+' · Table '+o.table),el('span',o.status+' · '+o.payment,'tag'));c.append(head,el('p',time(o.created),'muted'));
+    for(const x of o.items)c.append(el('div',x.qty+' × '+x.name+' — '+money(x.qty*x.price)));
+    c.append(el('p','Total '+money(o.total),'price'));
+    const controls=el('div',undefined,'controls');const status=el('select');for(const s of ['New','Preparing','Ready','Completed','Cancelled']){const opt=el('option',s);opt.value=s;opt.selected=s===o.status;status.append(opt)}status.onchange=()=>updateOrder(o.id,{status:status.value});controls.append(status);
+    controls.append(btn(o.bill?'View bill':'Generate bill',async()=>{const b=o.bill?o:await updateOrder(o.id,{generateBill:true});if(b)billView(b)},'green'));
+    if(o.payment==='Unpaid'&&o.status!=='Cancelled'){const pay=el('select');for(const s of ['Cash','UPI']){const opt=el('option',s);opt.value=s;pay.append(opt)}controls.append(pay,btn('Record payment',()=>updateOrder(o.id,{payment:pay.value}),'secondary'))}
+    c.append(controls);return c;
+  });$('orders').replaceChildren(...(cards.length?cards:[el('p','No orders yet. Orders placed from the customer menu will appear here.','muted')]));
+}
+$('closeBill').onclick=()=>{$('billArea').hidden=true};
+if(isShop){
+  $('shop').hidden=false;$('switchLink').href='/';$('switchLink').textContent='Customer menu';$('salesDate').value=fmtDate(new Date());$('salesDate').onchange=drawShop;drawShop().catch(e=>$('orders').textContent=e.message);setInterval(()=>drawShop().catch(()=>{}),5000);
+}else{
+  $('customer').hidden=false;for(let i=1;i<=10;i++){const o=el('option','Table '+i);o.value=i;$('table').append(o)}
+  $('showCart').onclick=()=>{$('cartPanel').hidden=!$('cartPanel').hidden;if(!$('cartPanel').hidden)$('cartPanel').scrollIntoView({behavior:'smooth'})};$('placeOrder').onclick=place;
+  api('/api/menu').then(m=>{menu=m;drawMenu();drawCart()}).catch(e=>$('menu').textContent=e.message);drawHistory().catch(()=>{});setInterval(()=>drawHistory().catch(()=>{}),5000);
+}
+</script>
+</body></html>
