@@ -143,6 +143,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .btn-ghost:hover{border-color:var(--orange)}
 .btn-green{background:var(--green);color:#fff}
 .btn-green:hover{background:var(--green2)}
+.btn-danger{background:#b3261e;color:#fff}
+.btn-danger:hover{background:#8f1d17}
+#reject-confirm-overlay{z-index:90}
 section.block{padding:26px 0 44px}
 h2{font-size:clamp(28px,4.5vw,40px);margin:0 0 8px;font-weight:850}
 .sub{color:var(--muted);margin:0 0 24px;line-height:1.5}
@@ -579,6 +582,19 @@ label.fl select,label.fl input,label.fl textarea{margin-top:6px;width:100%;backg
     <p class="note" style="text-align:center;margin-top:10px">Pay at the counter when your bill is ready. Prices include GST.</p>
     <button class="btn btn-orange" id="tstatus-more">Order more</button>
     <button class="btn btn-ghost hidden" id="tstatus-done">Done</button>
+  </div>
+</div>
+
+<!-- Reject table-order confirmation (in-page, works in every browser) -->
+<div class="overlay center" id="reject-confirm-overlay" role="alertdialog" aria-modal="true" aria-label="Confirm rejecting this table order">
+  <div class="sheet center">
+    <div class="sheet-head"><h3>Reject this order?</h3>
+      <button class="x-btn" id="reject-confirm-close" aria-label="Cancel rejecting">✕</button></div>
+    <p class="note" id="reject-confirm-text" style="text-align:left">Reject this order? The customer will be asked to order at the counter.</p>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="reject-cancel-btn">Keep order</button>
+      <button class="btn btn-danger" id="reject-confirm-btn">Reject order</button>
+    </div>
   </div>
 </div>
 
@@ -1511,7 +1527,8 @@ $("footer-download").addEventListener("click", function(){
 });
 document.addEventListener("keydown", function(e){
   if (e.key === "Escape"){ closeCart(); if (currentOrderId) closeBill();
-    $("tstatus-overlay").classList.remove("show"); }
+    $("tstatus-overlay").classList.remove("show");
+    if (typeof closeRejectConfirm === "function") closeRejectConfirm(); }
 });
 
 
@@ -1887,14 +1904,32 @@ function billTableOrder(o){
   openBill(order.id);
   toast("Table " + o.table + " accepted · Bill #" + order.billNo);
 }
+var pendingRejectId = null;
 function rejectTableOrder(docId){
   var o = fb.tableOrders.filter(function(x){ return x._id === docId; })[0];
   if (!o || !fbReady()) return;
-  if (!window.confirm("Reject the order from Table " + o.table + "? The customer will be asked to order at the counter.")) return;
+  pendingRejectId = docId;
+  $("reject-confirm-text").textContent = "Reject the order from Table " + o.table + " (" + money(o.total) + ")? The customer will be asked to order at the counter.";
+  $("reject-confirm-overlay").classList.add("show");
+  var b = $("reject-confirm-btn"); if (b) b.focus();
+}
+function closeRejectConfirm(){
+  pendingRejectId = null;
+  $("reject-confirm-overlay").classList.remove("show");
+}
+function confirmRejectTableOrder(){
+  var docId = pendingRejectId;
+  var o = fb.tableOrders.filter(function(x){ return x._id === docId; })[0];
+  closeRejectConfirm();
+  if (!docId || !o || !fbReady()) return;
   fb.db.collection("orders").doc(docId).update({ status: "rejected" })
     .then(function(){ toast("Table " + o.table + " order rejected"); })
     .catch(function(){ toast("Could not reject — check connection and try again"); });
 }
+$("reject-confirm-btn").addEventListener("click", confirmRejectTableOrder);
+$("reject-cancel-btn").addEventListener("click", closeRejectConfirm);
+$("reject-confirm-close").addEventListener("click", closeRejectConfirm);
+$("reject-confirm-overlay").addEventListener("click", function(e){ if (e.target === this) closeRejectConfirm(); });
 function syncPaidToFirestore(order){
   if (!order || !order.firestoreId || !fbReady() || !fb.user) return;
   try {
