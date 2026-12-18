@@ -11,7 +11,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&display=swap" rel="stylesheet">
-
+<!-- Firebase (table-QR ordering). Loaded with defer; if these fail to load,
+     the site simply runs without table ordering — menu and counter
+     billing are unaffected. -->
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <!--
   ============================================================
   WRAP CANE — single-file website + in-browser billing
@@ -292,6 +297,47 @@ label.fl select,label.fl input,label.fl textarea{margin-top:6px;width:100%;backg
 
 @media (prefers-reduced-motion:reduce){.overlay.show .sheet{animation:none}.category-card.photo-card{animation:none}}
 
+/* ===================== 10b. TABLE-QR ORDERING ===================== */
+.table-bar{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--gold);
+  border-radius:var(--radius);padding:14px 18px;margin:18px 0 4px;display:flex;gap:12px;
+  align-items:center;flex-wrap:wrap}
+.table-badge{background:var(--gold);color:#2a170b;font-weight:900;border-radius:999px;
+  padding:7px 16px;font-size:16px}
+.table-bar .note{flex:1;min-width:200px;margin:0}
+.locked-table{display:flex;align-items:center;gap:8px;background:var(--cocoa2);border:1px solid var(--line);
+  border-radius:10px;padding:11px 12px;min-height:46px;margin-top:6px;font-weight:700}
+.cust-fields{margin-top:16px;display:grid;gap:12px}
+.torder-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;margin-bottom:14px}
+.torder-card.pending{border-color:var(--gold)}
+.torder-card.fresh{animation:freshpulse 1.2s ease-in-out 3}
+@keyframes freshpulse{0%,100%{box-shadow:0 0 0 0 rgba(245,185,66,0)}50%{box-shadow:0 0 0 6px rgba(245,185,66,.45)}}
+.torder-card .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.torder-card ul{margin:10px 0;padding-left:20px;color:var(--muted);line-height:1.6}
+.toggle-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.status-big{font-size:20px;font-weight:850;text-align:center;margin:14px 0 4px}
+.ref-code{text-align:center;color:var(--gold);font-weight:850;letter-spacing:.12em}
+@media (prefers-reduced-motion:reduce){.torder-card.fresh{animation:none}}
+
+/* ===================== 11. PRINT (80mm thermal) ===================== */
+#print-area{display:none}
+@media print{
+  @page{size:80mm auto;margin:4mm}
+  body{background:#fff;padding:0}
+  body>*{display:none!important}
+  #print-area{display:block!important;color:#000;font-family:"Courier New",monospace;
+    font-size:12.5px;line-height:1.5;width:72mm}
+  #print-area h4{margin:0;text-align:center;font-size:19px}
+  #print-area .c{text-align:center}
+  #print-area hr{border:0;border-top:1px dashed #000;margin:8px 0}
+  #print-area table{width:100%;border-collapse:collapse}
+  #print-area td{padding:2px 0;vertical-align:top}
+  #print-area .r{text-align:right;white-space:nowrap}
+  #print-area .grand{font-size:16px;font-weight:900}
+}
+.sheet .locked-table{background:#fff;border-color:#ecd9bd;color:#38190a}
+.sheet .cust-fields label.fl{color:#38190a}
+
 </style>
 </head>
 <body>
@@ -335,7 +381,12 @@ label.fl select,label.fl input,label.fl textarea{margin-top:6px;width:100%;backg
 
 <main>
   <div id="view-home">
-    
+    <!-- Shown only when the page is opened from a table QR (?table=N) -->
+  <div class="table-bar hidden" id="table-bar">
+    <span class="table-badge" id="table-badge">Table 1</span>
+    <p class="note" id="table-bar-note">You're ordering for this table. Pick your items, tap Place Order, and pay at the counter.</p>
+  </div>
+  <!-- ===================== HOME VIEW ===================== -->
     <section class="home" aria-labelledby="homeTitle">
       <div class="copy">
         <div class="eyebrow">Hot • Fresh • Made with care</div>
@@ -407,6 +458,15 @@ label.fl select,label.fl input,label.fl textarea{margin-top:6px;width:100%;backg
       aria-label="Search bills">
     <div id="orders-list"></div>
 
+    <section class="block" id="table-orders-section" style="padding-top:10px">
+      <h2>Table Orders</h2>
+      <p class="sub">Orders customers send from their table QR appear here for you to accept.</p>
+      <div id="table-orders-body"><p class="note">Table ordering not set up yet.</p></div>
+    </section>
+    <input class="search" id="bill-search" type="search" placeholder="Search by bill no., order no. or item…"
+      aria-label="Search bills">
+    <div id="orders-list"></div>
+
     <section class="block" id="daily-report" style="padding-top:10px">
       <h2>Daily Sales Report</h2>
       <p class="sub">See any day's sale — total billed, items sold and money collected.</p>
@@ -474,9 +534,14 @@ label.fl select,label.fl input,label.fl textarea{margin-top:6px;width:100%;backg
     <p class="note">Items are numbered in preparation order — use ↑ First / ↓ Later to change
       which item the kitchen makes first.</p>
     <div id="cart-lines"></div>
+    <div class="cust-fields hidden" id="cust-fields">
+      <label class="fl">Your name (optional)<input id="cust-name" type="text" maxlength="60" placeholder="e.g. Ravi" aria-label="Your name (optional)"></label>
+      <label class="fl">Note for the kitchen (optional)<input id="cust-note" type="text" maxlength="200" placeholder="e.g. less spicy" aria-label="Note for the kitchen (optional)"></label>
+    </div>
     <div class="total-row"><span>Total (incl. GST)</span><span id="cart-total">₹0</span></div>
     <button class="btn btn-green" id="checkout-btn">Place Order &amp; Generate Bill</button>
     <p class="note" style="text-align:center;margin-top:10px">Prices include GST — you pay exactly the menu price. Pay at the counter.</p>
+    <p class="note hidden" id="table-order-note" style="text-align:center;margin-top:10px"></p>
   </div>
 </div>
 
@@ -501,6 +566,21 @@ label.fl select,label.fl input,label.fl textarea{margin-top:6px;width:100%;backg
 </div>
 
 
+<!-- Customer table-order status screen -->
+<div class="overlay center" id="tstatus-overlay" role="dialog" aria-modal="true" aria-label="Your order status">
+  <div class="sheet center">
+    <div class="sheet-head"><h3>Your order</h3>
+      <button class="x-btn" id="tstatus-close" aria-label="Close order status">✕</button></div>
+    <p class="status-big" id="tstatus-title">Order sent to counter ✓</p>
+    <p class="ref-code" id="tstatus-ref"></p>
+    <p class="note" style="text-align:center" id="tstatus-msg">Waiting for counter confirmation</p>
+    <div id="tstatus-lines" style="margin-top:14px"></div>
+    <div class="total-row"><span>Total (incl. GST)</span><span id="tstatus-total">₹0</span></div>
+    <p class="note" style="text-align:center;margin-top:10px">Pay at the counter when your bill is ready. Prices include GST.</p>
+    <button class="btn btn-orange" id="tstatus-more">Order more</button>
+    <button class="btn btn-ghost hidden" id="tstatus-done">Done</button>
+  </div>
+</div>
 
 <div class="toast" id="toast" role="status"></div>
 <div id="print-area"></div>
@@ -583,6 +663,21 @@ var DEFAULT_SETTINGS = {
 /* ================= 2. STORAGE (browser localStorage) ================= */
 var LS = { menu:"wrapcane_menu", settings:"wrapcane_settings",
            cart:"wrapcane_cart", orders:"wrapcane_orders", counters:"wrapcane_counters" };
+/* =====================================================================
+   TABLE-QR ORDERING CONFIG — Wrap Cane Firebase web config
+   (project "wrap-cane", free Spark plan; Firestore asia-south1).
+   If the SDK or network fails, table ordering disables gracefully
+   and menu + counter billing keep working exactly as before.
+   ===================================================================== */
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCX1blcuy9QivsZU8JgIh4NLI87x2wW2B4",
+  authDomain: "wrap-cane.firebaseapp.com",
+  projectId: "wrap-cane",
+  storageBucket: "wrap-cane.firebasestorage.app",
+  messagingSenderId: "791142156281",
+  appId: "1:791142156281:web:1c87482dcf81688cbf5f28"
+};
+/* ===================================================================== */
 function load(key, fallback){
   try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
   catch(e){ return fallback; }
@@ -790,7 +885,10 @@ function renderItems(catId){
   });
 }
 function TABLE_FIELD(item){
-  return '<label class="fl">Table<select class="table-sel" aria-label="Table for ' + esc(item.name) + '">' + tableOptions() + '</select></label>';
+  return CUSTOMER_TABLE
+    ? '<div><span class="fl" style="display:block;font-size:13px;font-weight:700;color:#7a5a3d">Table</span>' +
+      '<span class="locked-table">Table ' + CUSTOMER_TABLE + ' (from QR)</span></div>'
+    : '<label class="fl">Table<select class="table-sel" aria-label="Table for ' + esc(item.name) + '">' + tableOptions() + '</select></label>';
 }
 
 /* ================= 6. CART =================
@@ -800,7 +898,8 @@ function addToCart(btn){
   var card = btn.closest(".item");
   var item = menu.filter(function(i){ return i.id === btn.getAttribute("data-add"); })[0];
   var qty = card.querySelector(".qty-sel").value;
-  var table = card.querySelector(".table-sel").value;
+  var tableSel = card.querySelector(".table-sel");
+  var table = CUSTOMER_TABLE ? "Table " + CUSTOMER_TABLE : (tableSel ? tableSel.value : "");
   var err = card.querySelector(".err"), added = card.querySelector(".added-msg");
   added.classList.remove("show");
   if (!qty || !table){
@@ -853,7 +952,8 @@ function renderCart(){
     });
   }
   $("cart-total").textContent = money(cartTotal());
-  $("checkout-btn").disabled = !cart.length;
+  updateCheckoutUI();
+  $("checkout-btn").disabled = !cart.length || (CUSTOMER_TABLE && !fbReady());
 }
 function openCart(){ renderCart(); $("cart-overlay").classList.add("show"); }
 function closeCart(){ $("cart-overlay").classList.remove("show"); }
@@ -948,6 +1048,7 @@ function isToday(iso){
   return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
 }
 function renderCounter(){
+  renderTableOrders();
   var today = orders.filter(function(o){ return isToday(o.at); });
   $("stat-sales").textContent = money(today.reduce(function(s,o){ return s + o.grand; }, 0));
   $("stat-orders").textContent = today.length;
@@ -983,6 +1084,7 @@ function renderCounter(){
       var o = orders.filter(function(x){ return x.id === sel.getAttribute("data-status"); })[0];
       o.status = sel.value; if (sel.value === "Paid") o.paid = true;
       save(LS.orders, orders); renderCounter();
+      if (o.paid) syncPaidToFirestore(o);
     });
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-open-bill]"), function(b){
@@ -992,6 +1094,7 @@ function renderCounter(){
     b.addEventListener("click", function(){
       var o = orders.filter(function(x){ return x.id === b.getAttribute("data-pay-order"); })[0];
       o.paid = true; o.status = "Paid"; save(LS.orders, orders); renderCounter();
+      syncPaidToFirestore(o);
       toast("Bill #" + o.billNo + " marked paid");
     });
   });
@@ -1335,7 +1438,9 @@ $("footer-counter").addEventListener("click", function(){
 $("cart-pill").addEventListener("click", openCart);
 $("cart-close").addEventListener("click", closeCart);
 $("cart-overlay").addEventListener("click", function(e){ if (e.target === this) closeCart(); });
-$("checkout-btn").addEventListener("click", placeOrder);
+$("checkout-btn").addEventListener("click", function(){
+  if (CUSTOMER_TABLE) placeTableOrder(); else placeOrder();
+});
 $("bill-close").addEventListener("click", closeBill);
 $("bill-overlay").addEventListener("click", function(e){ if (e.target === this) closeBill(); });
 Array.prototype.forEach.call(document.querySelectorAll("#pay-row .chip"), function(chip){
@@ -1348,6 +1453,7 @@ Array.prototype.forEach.call(document.querySelectorAll("#pay-row .chip"), functi
 $("mark-paid-btn").addEventListener("click", function(){
   var o = currentOrder(); if (!o || o.paid) return;
   o.paid = true; o.status = "Paid"; save(LS.orders, orders);
+  syncPaidToFirestore(o);
   openBill(o.id); toast("Bill #" + o.billNo + " marked paid (" + o.paymentMode + ")");
 });
 $("print-bill-btn").addEventListener("click", function(){
@@ -1404,7 +1510,8 @@ $("footer-download").addEventListener("click", function(){
   toast("Downloading index.html — host it anywhere");
 });
 document.addEventListener("keydown", function(e){
-  if (e.key === "Escape"){ closeCart(); if (currentOrderId) closeBill(); }
+  if (e.key === "Escape"){ closeCart(); if (currentOrderId) closeBill();
+    $("tstatus-overlay").classList.remove("show"); }
 });
 
 
@@ -1423,6 +1530,384 @@ $("prepOverlay").addEventListener("click", finishPrep);
   intro.addEventListener("click", dismiss);
   setTimeout(dismiss, REDUCED_MOTION ? 60 : 2400);
 })();
+
+/* ================= 11. TABLE-QR ORDERING (Firebase) =================
+   Customers who open the site from a table QR (?table=N) order from
+   their phone; the order lands in Firestore and appears in Counter
+   for staff to Accept/Reject. Everything here is guarded: if the
+   config is still the placeholder, the SDK fails to load, or the
+   network is down, the menu and counter billing keep working exactly
+   as before and table ordering simply shows as inactive.           */
+
+/* --- Which table is this device ordering for? (null = counter mode) --- */
+function parseTableParam(){
+  try {
+    var m = /[?&]table=(\d{1,2})(?:&|$)/.exec(window.location.search || "");
+    if (!m) return null;
+    var n = parseInt(m[1], 10);
+    return (n >= 1 && n <= 20) ? n : null;
+  } catch(e){ return null; }
+}
+var CUSTOMER_TABLE = parseTableParam();
+var LS_TABLE_ORDER = "wrapcane_table_order";
+
+/* --- Pure payload builder (unit-tested): validates and totals lines --- */
+function buildTableOrderPayload(cartLines, table, name, note){
+  var t = Math.floor(Number(table));
+  if (!(t >= 1 && t <= 20)) throw new Error("Invalid table");
+  if (!Array.isArray(cartLines) || cartLines.length < 1 || cartLines.length > 30)
+    throw new Error("Order must have 1 to 30 lines");
+  var lines = cartLines.map(function(l){
+    var qty = Math.floor(Number(l.qty));
+    var price = Math.round(Number(l.price) * 100) / 100;
+    var nm = String(l.name == null ? "" : l.name).trim().slice(0, 80);
+    if (!nm) throw new Error("Line is missing an item name");
+    if (!(qty >= 1 && qty <= 99)) throw new Error("Invalid quantity");
+    if (!(price >= 0)) throw new Error("Invalid price");
+    return { name: nm, qty: qty, price: price, amount: Math.round(qty * price * 100) / 100 };
+  });
+  var total = Math.round(lines.reduce(function(s,l){ return s + l.amount; }, 0) * 100) / 100;
+  var payload = { status: "pending", table: t, lines: lines, total: total };
+  var n = String(name == null ? "" : name).trim().slice(0, 60);
+  var nt = String(note == null ? "" : note).trim().slice(0, 200);
+  if (n) payload.name = n;
+  if (nt) payload.note = nt;
+  return payload;
+}
+function tableOrderRef(docId){ return "WC-" + String(docId || "").slice(0, 6).toUpperCase(); }
+function tableStatusText(status){
+  return {
+    pending:  "Waiting for counter confirmation",
+    accepted: "Accepted — being prepared",
+    rejected: "Sorry, please order at the counter",
+    billed:   "Your bill is ready at the counter",
+    paid:     "Paid — thank you!"
+  }[status] || "Waiting for counter confirmation";
+}
+
+/* --- Firebase state --- */
+var fb = { app:null, db:null, auth:null, user:null, ready:false,
+           ordersUnsub:null, settingsUnsub:null, custUnsub:null,
+           tableOrders:[], accepting:true, seenIds:{}, soundOn:false, audioCtx:null };
+function fbConfigured(){
+  return FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== "REPLACE_ME";
+}
+function fbReady(){ return !!(fb.ready && fb.db); }
+function fbInit(){
+  if (!fbConfigured()) { updateTableUI(); return; }
+  try {
+    if (typeof firebase === "undefined") { fb.initFailed = true; updateTableUI(); return; }
+    fb.app = firebase.apps && firebase.apps.length ? firebase.app()
+             : firebase.initializeApp(FIREBASE_CONFIG);
+    fb.db = firebase.firestore();
+    fb.auth = firebase.auth();
+    try { fb.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch(e){}
+    fb.ready = true;
+    fb.auth.onAuthStateChanged(function(user){
+      fb.user = user || null;
+      if (fb.user) subscribeTableOrders(); else unsubscribeTableOrders();
+      renderTableOrders();
+    });
+    restoreCustomerOrder();
+  } catch(e){ fb.ready = false; fb.initFailed = true; }
+  updateTableUI();
+}
+
+/* --- Customer UI --- */
+function updateTableUI(){
+  if (!CUSTOMER_TABLE) return;
+  $("table-bar").classList.remove("hidden");
+  $("table-badge").textContent = "Table " + CUSTOMER_TABLE;
+  $("cust-fields").classList.remove("hidden");
+  if (!fbConfigured() || fb.initFailed) {
+    $("table-bar-note").textContent = "Table ordering is not active yet — please order at the counter. You can still browse the menu here.";
+  }
+  updateCheckoutUI();
+}
+function updateCheckoutUI(){
+  if (!CUSTOMER_TABLE) return;
+  var btn = $("checkout-btn"), note = $("table-order-note");
+  btn.textContent = "Place Order";
+  note.classList.remove("hidden");
+  if (!fbConfigured()) {
+    note.textContent = "Table ordering is not active yet — please order at the counter.";
+    btn.disabled = true;
+  } else if (!fbReady()) {
+    note.textContent = "Connecting… if this stays, please order at the counter.";
+    btn.disabled = true;
+  } else if (!fb.accepting) {
+    note.textContent = "Table ordering is paused — please order at the counter.";
+    btn.disabled = true;
+  } else {
+    note.textContent = "Your order goes to the counter for Table " + CUSTOMER_TABLE + ". Pay at the counter.";
+    btn.disabled = !cart.length;
+  }
+}
+function placeTableOrder(){
+  if (!CUSTOMER_TABLE || !cart.length) return;
+  if (!fbReady()){ toast("Table ordering is not active yet — please order at the counter"); return; }
+  var btn = $("checkout-btn"); btn.disabled = true; btn.textContent = "Sending…";
+  fb.db.collection("settings").doc("ordering").get().then(function(snap){
+    var accepting = !(snap.exists && snap.data() && snap.data().accepting === false);
+    fb.accepting = accepting;
+    if (!accepting){
+      updateCheckoutUI();
+      toast("Table ordering is paused — please order at the counter");
+      return null;
+    }
+    var payload = buildTableOrderPayload(cart, CUSTOMER_TABLE,
+      $("cust-name").value, $("cust-note").value);
+    payload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+    return fb.db.collection("orders").add(payload);
+  }).then(function(ref){
+    if (!ref) return;
+    try { localStorage.setItem(LS_TABLE_ORDER, ref.id); } catch(e){}
+    cart = []; save(LS.cart, cart); renderCartPill(); closeCart();
+    watchCustomerOrder(ref.id);
+    toast("Order sent to counter ✓");
+  }).catch(function(){
+    btn.disabled = false; btn.textContent = "Place Order";
+    toast("Could not send the order — please check your connection or order at the counter");
+  });
+}
+function watchCustomerOrder(docId){
+  if (fb.custUnsub) { try { fb.custUnsub(); } catch(e){} fb.custUnsub = null; }
+  showCustomerStatus(docId, null);
+  fb.custUnsub = fb.db.collection("orders").doc(docId).onSnapshot(function(snap){
+    if (snap.exists) showCustomerStatus(docId, snap.data());
+  }, function(){ /* keep last shown status on network errors */ });
+}
+function showCustomerStatus(docId, data){
+  $("tstatus-overlay").classList.add("show");
+  $("tstatus-ref").textContent = "Order " + tableOrderRef(docId);
+  var status = data ? data.status : "pending";
+  $("tstatus-title").textContent = status === "pending" ? "Order sent to counter ✓"
+    : status === "paid" ? "Paid — thank you!"
+    : status === "rejected" ? "Sorry about that" : "Order update";
+  $("tstatus-msg").textContent = tableStatusText(status);
+  if (data && data.lines) {
+    $("tstatus-lines").innerHTML = data.lines.map(function(l, i){
+      return '<div class="cart-line"><span class="num">' + (i + 1) + '</span>' +
+        '<span class="grow"><b>' + l.qty + ' × ' + esc(l.name) + '</b></span>' +
+        '<span class="amt">' + money(l.amount) + '</span></div>';
+    }).join("");
+    $("tstatus-total").textContent = money(data.total || 0);
+  }
+  var finished = (status === "paid" || status === "rejected");
+  $("tstatus-done").classList.toggle("hidden", !finished);
+  $("tstatus-more").classList.toggle("hidden", finished);
+}
+function restoreCustomerOrder(){
+  if (!CUSTOMER_TABLE || !fbReady()) return;
+  var id = null;
+  try { id = localStorage.getItem(LS_TABLE_ORDER); } catch(e){}
+  if (id) watchCustomerOrder(id);
+}
+$("tstatus-close").addEventListener("click", function(){
+  $("tstatus-overlay").classList.remove("show");
+});
+$("tstatus-more").addEventListener("click", function(){
+  $("tstatus-overlay").classList.remove("show");
+  goCategories();
+});
+$("tstatus-done").addEventListener("click", function(){
+  try { localStorage.removeItem(LS_TABLE_ORDER); } catch(e){}
+  if (fb.custUnsub) { try { fb.custUnsub(); } catch(e){} fb.custUnsub = null; }
+  $("tstatus-overlay").classList.remove("show");
+  goHome();
+});
+
+/* --- Counter: subscriptions --- */
+function subscribeTableOrders(){
+  unsubscribeTableOrders();
+  try {
+    fb.ordersUnsub = fb.db.collection("orders")
+      .where("status", "in", ["pending", "accepted"])
+      .onSnapshot(function(snap){
+        var list = [];
+        snap.forEach(function(doc){
+          var d = doc.data(); d._id = doc.id;
+          d._ms = d.createdAt && d.createdAt.toMillis ? d.createdAt.toMillis() : Date.now();
+          list.push(d);
+        });
+        list.sort(function(a, b){
+          var pa = a.status === "pending" ? 0 : 1, pb = b.status === "pending" ? 0 : 1;
+          return pa !== pb ? pa - pb : a._ms - b._ms;
+        });
+        var fresh = list.filter(function(o){
+          return o.status === "pending" && !fb.seenIds[o._id];
+        });
+        list.forEach(function(o){ fb.seenIds[o._id] = true; });
+        fb.tableOrders = list;
+        renderTableOrders(fresh.map(function(o){ return o._id; }));
+        if (fresh.length) beep();
+      }, function(){ renderTableOrders(); });
+    fb.settingsUnsub = fb.db.collection("settings").doc("ordering")
+      .onSnapshot(function(snap){
+        fb.accepting = !(snap.exists && snap.data() && snap.data().accepting === false);
+        renderTableOrders(); updateCheckoutUI();
+      }, function(){});
+  } catch(e){ /* counter billing unaffected */ }
+}
+function unsubscribeTableOrders(){
+  ["ordersUnsub","settingsUnsub"].forEach(function(k){
+    if (fb[k]) { try { fb[k](); } catch(e){} fb[k] = null; }
+  });
+  fb.tableOrders = [];
+}
+function beep(){
+  if (!fb.soundOn || !fb.audioCtx) return;
+  try {
+    var ctx = fb.audioCtx, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sine"; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.4);
+  } catch(e){}
+}
+
+/* --- Counter: rendering --- */
+function renderTableOrders(freshIds){
+  var body = $("table-orders-body");
+  if (!body) return;
+  freshIds = freshIds || [];
+  if (!fbConfigured()) {
+    body.innerHTML = '<p class="note">Table ordering not set up yet. Counter billing below works as usual.</p>';
+    return;
+  }
+  if (!fbReady()) {
+    body.innerHTML = '<p class="note">Table ordering is connecting… if this stays, check the internet connection. Counter billing below works as usual.</p>';
+    return;
+  }
+  if (!fb.user) {
+    body.innerHTML = '<p class="note">Sign in with the shop Google account to receive table orders on this device.</p>' +
+      '<div class="toggle-row"><button class="btn btn-orange" id="fb-signin">Sign in with Google to receive table orders</button></div>';
+    $("fb-signin").addEventListener("click", function(){
+      var provider = new firebase.auth.GoogleAuthProvider();
+      fb.auth.signInWithPopup(provider).catch(function(){
+        toast("Sign-in did not finish — please try again");
+      });
+    });
+    return;
+  }
+  var pending = fb.tableOrders.filter(function(o){ return o.status === "pending"; });
+  var accepted = fb.tableOrders.filter(function(o){ return o.status === "accepted"; });
+  var html = '<div class="toggle-row">' +
+    '<label class="check-label"><input type="checkbox" id="accepting-toggle"' +
+      (fb.accepting ? " checked" : "") + '> Accepting table orders: <b>' +
+      (fb.accepting ? "ON" : "OFF") + '</b></label>' +
+    '<button class="chip" id="sound-toggle">' + (fb.soundOn ? "Sound: ON 🔊" : "Enable sound") + '</button>' +
+    '<button class="chip" id="fb-signout">Sign out (' + esc(fb.user.email || "owner") + ')</button></div>';
+  if (!fb.tableOrders.length) {
+    html += '<p class="note">No table orders waiting. New customer orders will appear here with a highlight' +
+      (fb.soundOn ? " and a beep." : " — tap Enable sound for a beep too.") + '</p>';
+  }
+  html += pending.concat(accepted).map(function(o){
+    var when = new Date(o._ms).toLocaleTimeString("en-IN", { hour:"numeric", minute:"2-digit" });
+    return '<article class="torder-card ' + o.status + (freshIds.indexOf(o._id) !== -1 ? " fresh" : "") + '">' +
+      '<div class="top"><b>Table ' + o.table + '</b>' +
+      '<span class="status">' + (o.status === "pending" ? "New — waiting" : "Accepted") + '</span></div>' +
+      '<p class="note" style="margin:4px 0">' + when + ' · ' + tableOrderRef(o._id) +
+      (o.name ? ' · ' + esc(o.name) : '') + '</p>' +
+      '<ul>' + o.lines.map(function(l){
+        return '<li>' + l.qty + ' × ' + esc(l.name) + ' — ' + money(l.amount) + '</li>';
+      }).join("") + '</ul>' +
+      (o.note ? '<p class="note" style="margin:0 0 8px">Note: ' + esc(o.note) + '</p>' : '') +
+      '<p style="margin:0 0 12px"><b>Total ' + money(o.total) + '</b> <span class="note">(GST included)</span></p>' +
+      '<div class="line-actions">' +
+        (o.status === "pending"
+          ? '<button class="chip" data-taccept="' + o._id + '">Accept &amp; make bill</button>' +
+            '<button class="chip danger" data-treject="' + o._id + '">Reject</button>'
+          : '<button class="chip" data-tbill="' + o._id + '">Generate bill</button>') +
+      '</div></article>';
+  }).join("");
+  body.innerHTML = html;
+  $("accepting-toggle").addEventListener("change", function(){
+    var on = this.checked;
+    fb.db.collection("settings").doc("ordering").set({ accepting: on }, { merge: true })
+      .then(function(){ toast("Table orders " + (on ? "ON" : "OFF")); })
+      .catch(function(){ toast("Could not change the switch — check connection"); renderTableOrders(); });
+  });
+  $("sound-toggle").addEventListener("click", function(){
+    fb.soundOn = !fb.soundOn;
+    if (fb.soundOn) {
+      try {
+        fb.audioCtx = fb.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (fb.audioCtx.state === "suspended") fb.audioCtx.resume();
+        beep();
+      } catch(e){ fb.soundOn = false; }
+    }
+    renderTableOrders();
+  });
+  $("fb-signout").addEventListener("click", function(){
+    fb.auth.signOut().catch(function(){});
+  });
+  Array.prototype.forEach.call(body.querySelectorAll("[data-taccept]"), function(b){
+    b.addEventListener("click", function(){ acceptTableOrder(b.getAttribute("data-taccept")); });
+  });
+  Array.prototype.forEach.call(body.querySelectorAll("[data-tbill]"), function(b){
+    b.addEventListener("click", function(){
+      var o = fb.tableOrders.filter(function(x){ return x._id === b.getAttribute("data-tbill"); })[0];
+      if (o) billTableOrder(o);
+    });
+  });
+  Array.prototype.forEach.call(body.querySelectorAll("[data-treject]"), function(b){
+    b.addEventListener("click", function(){ rejectTableOrder(b.getAttribute("data-treject")); });
+  });
+}
+
+/* --- Counter: accept / bill / reject / paid-sync --- */
+function acceptTableOrder(docId){
+  var o = fb.tableOrders.filter(function(x){ return x._id === docId; })[0];
+  if (!o || !fbReady()) return;
+  fb.db.collection("orders").doc(docId).update({ status: "accepted" })
+    .then(function(){ billTableOrder(o); })
+    .catch(function(){ toast("Could not accept — check connection and try again"); });
+}
+function billTableOrder(o){
+  /* Convert to a local bill through the existing billing maths. */
+  var lines = o.lines.map(function(l){
+    return { itemId: "", name: l.name, price: l.price, qty: l.qty, table: "Table " + o.table };
+  });
+  counters.order += 1; counters.bill += 1;
+  var m = billMaths(lines, Number(settings.gstRate) || 0);
+  var order = {
+    id: "o" + Date.now(), orderNo: counters.order, billNo: counters.bill,
+    at: new Date().toISOString(), lines: lines,
+    subtotal: m.subtotal, taxable: m.taxable, cgst: m.cgst, sgst: m.sgst, halfRate: m.halfRate,
+    gstRate: Number(settings.gstRate) || 0, gstIncluded: true, roundOff: m.roundOff, grand: m.grand,
+    status: "New", paymentMode: "Cash", paid: false, firestoreId: o._id
+  };
+  orders.unshift(order);
+  save(LS.orders, orders); save(LS.counters, counters);
+  fb.db.collection("orders").doc(o._id).update({ status: "billed", billNo: order.billNo })
+    .catch(function(){ toast("Bill made locally; customer status will update when connection returns"); });
+  renderCounter();
+  openBill(order.id);
+  toast("Table " + o.table + " accepted · Bill #" + order.billNo);
+}
+function rejectTableOrder(docId){
+  var o = fb.tableOrders.filter(function(x){ return x._id === docId; })[0];
+  if (!o || !fbReady()) return;
+  if (!window.confirm("Reject the order from Table " + o.table + "? The customer will be asked to order at the counter.")) return;
+  fb.db.collection("orders").doc(docId).update({ status: "rejected" })
+    .then(function(){ toast("Table " + o.table + " order rejected"); })
+    .catch(function(){ toast("Could not reject — check connection and try again"); });
+}
+function syncPaidToFirestore(order){
+  if (!order || !order.firestoreId || !fbReady() || !fb.user) return;
+  try {
+    fb.db.collection("orders").doc(order.firestoreId).update({ status: "paid" }).catch(function(){});
+  } catch(e){}
+}
+
+/* Firebase scripts are deferred, so init after they have run. */
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", fbInit);
+} else { fbInit(); }
+updateTableUI();
+
 
 /* First render */
 renderCategories(); renderVisit(); renderCartPill();
