@@ -1,35 +1,954 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#21120d"><meta name="description" content="Wrap Cane — freshly made wraps and favourites in Maddur, Mandya, Karnataka."><title>Wrap Cane | Made Fresh</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Wrap Cane — Maddur</title>
+<meta name="description" content="Wrap Cane, Maddur. Hot wraps, burgers, sandwiches, fries and fresh juices.">
+<!--
+  ============================================================
+  WRAP CANE — single-file website + in-browser billing
+  ============================================================
+  HOW TO USE THIS FILE
+  • Host it anywhere as index.html (e.g. GitHub Pages), or just
+    open it in a browser. No build step, no server needed.
+  • To change menu prices / ingredients, edit DEFAULT_MENU at
+    the top of the script section near the bottom of this file,
+    or use Counter → Settings inside the page.
+  • Cart, orders, bills and settings are saved in the browser
+    (localStorage) on the device that opens the page.
+  ============================================================
+-->
 <style>
-:root{--ink:#27170f;--cream:#fff5e7;--orange:#f15a24;--gold:#f8b94f;--muted:#806b5a;--dark:#21120d;--line:#efdfca}*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,system-ui,sans-serif}button,a{font:inherit}.topbar{height:82px;padding:10px clamp(18px,6vw,88px);display:flex;align-items:center;justify-content:space-between;background:var(--dark);color:#fff}.brand{display:flex;align-items:center;gap:12px;color:white;text-decoration:none;font-weight:900;letter-spacing:.08em}.brand img{width:55px;height:55px;object-fit:cover;border-radius:50%;background:white;border:2px solid var(--gold)}.brand small{display:block;color:#f5c49e;font-size:10px;letter-spacing:.2em;margin-top:4px}.menu-button,.back-button,.order-button{border:0;border-radius:999px;padding:13px 23px;background:var(--orange);color:white;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.menu-button:hover,.back-button:hover,.order-button:hover{background:#ff713d}[hidden]{display:none!important}.home{min-height:calc(100vh - 82px);position:relative;overflow:hidden;background:radial-gradient(ellipse at 52% 50%,#5a321d 0,#321d13 48%,#1e120d 100%);color:white;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:55px clamp(20px,8vw,120px);gap:30px}.home:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1e120d 0%,#1e120dbb 47%,transparent 100%);pointer-events:none}.copy,.kitchen{position:relative;z-index:1}.eyebrow{color:var(--gold);font-size:12px;font-weight:900;letter-spacing:.22em;text-transform:uppercase}.copy h1{font-size:clamp(54px,8vw,100px);line-height:.9;letter-spacing:-.06em;margin:17px 0}.copy h1 span{color:var(--orange)}.copy p{font-size:18px;line-height:1.7;color:#f2dfce;max-width:430px}.copy .menu-button{margin-top:17px;font-size:16px;padding:16px 28px}.kitchen{height:390px;display:grid;place-items:center;perspective:900px}.board{position:absolute;width:min(510px,95%);height:245px;bottom:25px;background:linear-gradient(135deg,#985b2a,#613517);border:9px solid #472817;border-radius:35px;box-shadow:0 28px 55px #0008,inset 0 0 15px #eab36a55}.board:after{content:"";position:absolute;inset:13px;border:2px solid #e7b77855;border-radius:25px}.tortilla{position:absolute;z-index:2;width:275px;height:250px;border-radius:50%;background:radial-gradient(ellipse at 35% 28%,#ffe9a9,#edc36e 65%,#cf9145);box-shadow:0 15px 30px #0007,inset 0 0 0 6px #fff0c250;bottom:83px;left:50%;transform:translateX(-50%) rotate(-8deg);animation:tortilla 7s ease-in-out infinite}.tortilla:before,.tortilla:after{content:"";position:absolute;width:17px;height:13px;border-radius:50%;background:#c88a43;opacity:.45;box-shadow:72px 39px #c88a43,-60px 72px #c88a43,99px -25px #c88a43,-90px -35px #c88a43,20px 104px #c88a43}.tortilla:before{left:70px;top:45px}.tortilla:after{left:130px;top:140px}.sauce{position:absolute;z-index:3;bottom:178px;left:50%;width:184px;height:24px;border-radius:50%;background:#db4a24;transform:translateX(-50%) rotate(-8deg) scaleX(0);animation:sauce 7s ease-in-out infinite}.fill{position:absolute;z-index:4;bottom:167px;left:50%;width:180px;height:46px;transform:translateX(-50%);opacity:0;animation:fill 7s ease-in-out infinite}.fill i{position:absolute;width:48px;height:13px;border-radius:50%;background:#4f8c38;box-shadow:50px 12px #efce50,-39px 19px #d64c2d,90px 0 #4f8c38,-80px 0 #e8bb48}.fold{position:absolute;z-index:5;bottom:84px;left:50%;width:222px;height:92px;background:linear-gradient(160deg,#ffdf95,#eebc63);border-radius:0 0 52% 52%;clip-path:polygon(0 0,100% 0,85% 100%,15% 100%);transform:translateX(-50%) scaleY(0);transform-origin:top;animation:fold 7s ease-in-out infinite}.wrap-finish{position:absolute;z-index:6;bottom:105px;left:50%;font-size:105px;transform:translate(-50%,30px) rotate(-24deg) scale(.1);filter:drop-shadow(0 18px 12px #0008);animation:finish 7s ease-in-out infinite}.spark{position:absolute;z-index:1;font-size:30px;animation:steam 3s ease-in-out infinite;color:#ffe7c4}.spark.one{top:30px;left:36%}.spark.two{top:5px;left:58%;animation-delay:1s}.spark.three{top:65px;left:70%;animation-delay:1.6s}.stage-caption{position:absolute;bottom:3px;color:#ffe2bd;font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:11px;text-align:center;width:100%}
-.menu-page{min-height:calc(100vh - 82px);padding:42px clamp(18px,7vw,100px) 70px}.menu-head{max-width:1100px;margin:0 auto 28px;display:flex;align-items:center;justify-content:space-between;gap:16px}.menu-head h1{font-size:clamp(38px,6vw,64px);margin:8px 0}.menu-head p{color:var(--muted);margin:0;line-height:1.5}.back-button{background:#382319}.category-grid{max-width:1100px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.category-card{min-height:165px;text-align:left;background:white;border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 9px 24px #54280a0d;cursor:pointer;color:var(--ink);transition:transform .22s,box-shadow .22s}.category-card:hover{transform:translateY(-5px);box-shadow:0 15px 32px #54280a20}.category-card .icon{font-size:35px}.category-card h2{margin:12px 0 5px;font-size:22px}.category-card p{margin:0;color:var(--muted)}.category-view{max-width:1100px;margin:auto;animation:categoryIn .4s ease both}.category-title-row{display:flex;align-items:center;gap:14px;margin:18px 0}.category-title-row .icon{font-size:37px}.category-title-row h2{font-size:32px;margin:0}.food-list{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.food-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:0 18px;box-shadow:0 7px 18px #54280a0a;overflow:hidden}.food-card summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:17px 0}.food-card summary::-webkit-details-marker{display:none}.food-card summary:after{content:"＋";margin-left:auto;color:#c84a20;font-weight:900;font-size:21px}.food-card[open] summary:after{content:"−"}.food-logo{height:43px;width:43px;border-radius:50%;object-fit:cover;border:1px solid #f1c58c;background:white;flex:none}.food-name{font-weight:900;display:block}.food-price{display:block;color:#a43c1b;font-weight:800;margin-top:3px}.food-info{border-top:1px solid #f0e5d8;padding:14px 0 17px;animation:categoryIn .28s ease both}.food-info h3{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:#a54b26;margin:0 0 6px}.food-info p{font-size:14px;line-height:1.55;color:#6e5a4b;margin:0 0 14px}.order-button{font-size:14px;padding:11px 17px;background:#178b53}.order-note{font-size:12px;color:var(--muted);margin-left:9px}.contact{max-width:1100px;margin:28px auto 0;background:#28170f;color:white;border-radius:20px;padding:24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.contact h2{margin:0 0 5px}.contact p{margin:0;color:#efddcf}.contact a{background:var(--orange);padding:12px 18px;border-radius:999px;text-decoration:none;color:white;font-weight:800}.foot{background:var(--dark);color:#eadbd0;padding:20px clamp(20px,7vw,100px);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px}
-@keyframes tortilla{0%,12%{transform:translateX(-50%) rotate(-8deg) scale(.94)}26%,55%{transform:translateX(-50%) rotate(-8deg) scale(1)}68%,100%{transform:translateX(-50%) rotate(-8deg) scale(.9)}}@keyframes sauce{0%,18%{transform:translateX(-50%) rotate(-8deg) scaleX(0)}32%,100%{transform:translateX(-50%) rotate(-8deg) scaleX(1)}}@keyframes fill{0%,30%{opacity:0;transform:translate(-50%,-18px)}40%,58%{opacity:1;transform:translate(-50%,0)}67%,100%{opacity:0}}@keyframes fold{0%,55%{transform:translateX(-50%) scaleY(0)}68%,100%{transform:translateX(-50%) scaleY(1)}}@keyframes finish{0%,65%{transform:translate(-50%,30px) rotate(-24deg) scale(.1);opacity:0}78%,100%{transform:translate(-50%,0) rotate(-24deg) scale(1);opacity:1}}@keyframes steam{0%,100%{transform:translateY(8px);opacity:.3}50%{transform:translateY(-12px);opacity:.9}}@keyframes categoryIn{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}@media(max-width:760px){.home{grid-template-columns:1fr;text-align:center;padding-top:55px}.copy p{margin:0 auto}.kitchen{height:340px}.board{height:205px}.tortilla{width:235px;height:215px;bottom:75px}.sauce{bottom:157px}.fill{bottom:146px}.fold{bottom:75px}.wrap-finish{bottom:91px}.category-grid{grid-template-columns:repeat(2,1fr)}.menu-head{align-items:flex-start}.menu-head .back-button{padding:11px 16px}}@media(max-width:480px){.topbar{height:72px}.brand img{width:48px;height:48px}.home{min-height:calc(100vh - 72px);gap:5px}.copy h1{font-size:58px}.copy p{font-size:16px}.kitchen{height:290px}.board{height:175px;bottom:20px}.tortilla{width:200px;height:185px;bottom:65px}.sauce{bottom:135px;width:150px}.fill{bottom:126px;width:145px}.fold{bottom:65px;width:180px}.wrap-finish{font-size:80px;bottom:78px}.category-grid,.food-list{grid-template-columns:1fr}.category-card{min-height:135px;padding:20px}.menu-head{flex-wrap:wrap}.menu-head h1{font-size:38px}.contact{padding:20px}.order-note{display:block;margin:8px 0 0}.foot{flex-direction:column}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}.tortilla{transform:translateX(-50%) rotate(-8deg) scale(.9)}.sauce{transform:translateX(-50%) rotate(-8deg) scaleX(1)}.fold{transform:translateX(-50%) scaleY(1)}.wrap-finish{transform:translate(-50%,0) rotate(-24deg) scale(1);opacity:1}.fill{opacity:0}}
-.prep-overlay{position:fixed;inset:0;z-index:50;background:#1d100ef2;color:#fff;display:grid;place-items:center;padding:24px;text-align:center;backdrop-filter:blur(6px)}.prep-overlay[hidden]{display:none!important}.prep-overlay[data-kind="juice"] .prep-base{bottom:25px;width:82px;height:120px;border-radius:9px 9px 20px 20px;border:4px solid #fff9;background:linear-gradient(180deg,#ffffff48 0 18%,#8a1c62 19% 100%);box-shadow:0 8px 22px #0009,inset 0 0 15px #fff7}.prep-overlay[data-kind="juice"] .prep-fill{bottom:126px;width:12px;height:45px;border-radius:99px;background:linear-gradient(#b32776,#8a1c62);opacity:1;animation:juicePour .45s ease-in-out infinite alternate}.prep-overlay[data-kind="juice"] .prep-fold{display:none}.prep-overlay[data-kind="juice"] .prep-food{bottom:116px;left:calc(50% - 88px);font-size:54px;opacity:1;animation:fruitBounce .85s ease-in-out infinite alternate}.prep-overlay[data-kind="juice"] .prep-burst span{font-size:32px}@keyframes juicePour{from{transform:scaleY(.62);transform-origin:bottom}to{transform:scaleY(1.06);transform-origin:bottom}}@keyframes fruitBounce{from{transform:translateY(7px) rotate(-10deg) scale(.92)}to{transform:translateY(-7px) rotate(10deg) scale(1.08)}}.prep-content{width:min(390px,100%);animation:prepPop .35s ease both}.prep-kicker{color:#f8b94f;text-transform:uppercase;letter-spacing:.2em;font-size:12px;font-weight:900}.prep-content h2{font-size:clamp(26px,6vw,40px);margin:12px 0 22px}.prep-stage{height:190px;position:relative;display:grid;place-items:center;perspective:700px}.prep-board{position:absolute;bottom:14px;width:min(330px,95%);height:110px;border-radius:24px;background:linear-gradient(135deg,#9b5725,#572c16);box-shadow:inset 0 0 0 5px #ffffff20,0 18px 32px #0008}.prep-base{position:absolute;bottom:57px;width:185px;height:115px;border-radius:52% 52% 35% 35%;background:linear-gradient(145deg,#ffd887,#d9983c);box-shadow:0 8px 18px #0005;animation:prepBase 2.25s ease both}.prep-fill{position:absolute;bottom:93px;width:145px;height:28px;border-radius:50%;background:linear-gradient(90deg,#e45627 0 20%,#64a34b 20% 42%,#f5cb4d 42% 60%,#a63322 60% 80%,#76a84f 80%);opacity:0;animation:prepFill 2.25s ease both}.prep-fold{position:absolute;bottom:56px;width:185px;height:58px;border-radius:0 0 50% 50%;background:linear-gradient(145deg,#f1bd67,#bd7429);transform-origin:top;transform:rotateX(90deg);animation:prepFold 2.25s ease both}.prep-burst{position:absolute;inset:0;pointer-events:none}.prep-burst span{position:absolute;font-size:34px;filter:drop-shadow(0 5px 5px #0008);animation:prepBurst 1.9s cubic-bezier(.2,.8,.2,1) both}.prep-burst span:nth-child(1){left:15%;top:32%}.prep-burst span:nth-child(2){right:15%;top:27%}.prep-burst span:nth-child(3){left:24%;bottom:24%}.prep-burst span:nth-child(4){right:22%;bottom:22%}@keyframes prepBurst{0%{opacity:.85;transform:translateY(18px) scale(.65) rotate(-25deg)}28%{opacity:1;transform:translateY(-4px) scale(1.35) rotate(12deg)}55%{opacity:1;transform:translateY(0) scale(1) rotate(-8deg)}100%{opacity:.72;transform:translateY(-18px) scale(.82) rotate(8deg)}}.prep-food{position:absolute;bottom:55px;font-size:74px;opacity:0;filter:drop-shadow(0 9px 8px #0007);animation:prepFinish 2.25s ease both}.prep-caption{color:#f1dfce;margin-top:16px;font-size:14px}@keyframes prepPop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}@keyframes prepBase{0%,100%{transform:scale(.92) rotate(-5deg)}35%,65%{transform:scale(1) rotate(3deg)}}@keyframes prepFill{0%,28%{opacity:0;transform:translateY(-25px) scaleX(.2)}43%,72%{opacity:1;transform:translateY(0) scaleX(1)}100%{opacity:0;transform:translateY(10px) scaleX(.8)}}@keyframes prepFold{0%,58%{transform:rotateX(90deg)}76%,100%{transform:rotateX(0)}}@keyframes prepFinish{0%{opacity:.65;transform:translateY(18px) scale(.55)}28%{opacity:1;transform:translateY(0) scale(1.12)}55%{opacity:1;transform:translateY(-3px) scale(.95)}88%,100%{opacity:1;transform:translateY(0) scale(1)}}@media(prefers-reduced-motion:reduce){.prep-base,.prep-fill,.prep-fold,.prep-food,.prep-content{animation-duration:.01ms!important;animation-iteration-count:1!important}}</style></head><body><header class="topbar"><a class="brand" href="#home" id="brandLink"><img src="wrap-cane-logo.jpg" alt="Wrap Cane original logo"><span>WRAP CANE<small>AUTHENTIC STYLE</small></span></a><button class="menu-button" id="menuButton" type="button">Menu ☰</button></header>
-<div class="prep-overlay" id="prepOverlay" role="status" aria-live="polite" hidden><div class="prep-content"><div class="prep-kicker">Fresh from our kitchen</div><h2 id="prepTitle">Preparing your order</h2><div class="prep-stage" aria-hidden="true"><div class="prep-board"></div><div class="prep-base"></div><div class="prep-fill"></div><div class="prep-fold"></div><div class="prep-food" id="prepFood">🌯</div><div class="prep-burst" id="prepBurst" aria-hidden="true"></div></div><div class="prep-caption">Rolling • filling • serving with care</div></div></div><main><section class="page home" id="homePage" aria-labelledby="homeTitle"><div class="copy"><div class="eyebrow">Hot • Fresh • Made with care</div><h1 id="homeTitle">WRAP <span>CANE</span></h1><p>Watch your wrap come together, fresh from our kitchen. Rolled with care and packed with flavour.</p><button class="menu-button" id="heroMenu" type="button">Explore our menu ↓</button></div><div class="kitchen" role="img" aria-label="Animated illustration showing a tortilla, sauce and fresh fillings being rolled into a wrap"><span class="spark one">✦</span><span class="spark two">✦</span><span class="spark three">✦</span><div class="board"></div><div class="tortilla"></div><div class="sauce"></div><div class="fill"><i></i></div><div class="fold"></div><div class="wrap-finish">🌯</div><div class="stage-caption">Freshly prepared • Wrapped with taste</div></div></section>
-<section class="page menu-page" id="menuPage" hidden aria-labelledby="menuTitle"><div class="menu-head"><div><div class="eyebrow">Made fresh for you</div><h1 id="menuTitle" tabindex="-1">Our Menu</h1><p>Pick a category, then tap any item for ingredients and price.</p></div><button class="back-button" id="backButton" type="button">← Back to home</button></div><div class="category-grid" id="categoryGrid"></div><section class="category-view" id="categoryView" hidden><button class="back-button" id="categoryBack" type="button">← All categories</button><div class="category-title-row"><span class="icon" id="categoryIcon"></span><h2 id="categoryTitle"></h2></div><div class="food-list" id="foodList"></div></section><div class="contact"><div><h2>Come say hello</h2><p>Maddur, Mandya, Karnataka 571428</p></div><a href="tel:6364459088">Call us: 6364459088</a></div></section></main><footer class="foot"><span>© <span id="year"></span> Wrap Cane</span><span>Hot &amp; fresh, served with a smile.</span></footer>
+/* ===================== 1. COLOURS & BASE ===================== */
+:root{
+  --cocoa:#1d0f07; --cocoa2:#2a170b; --panel:#2e1a0d; --panel2:#3a2110;
+  --line:#57351c; --cream:#fff6ea; --muted:#d8bfa4; --orange:#f06423;
+  --orange2:#ff8a3d; --gold:#f5b942; --green:#1faa59; --green2:#178a47;
+  --red:#e0483e; --radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1100px 620px at 50% -8%,#4a2410 0%,var(--cocoa) 58%) fixed,var(--cocoa);
+  color:var(--cream);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+a{color:var(--orange2)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.hidden{display:none!important}
+
+/* ===================== 2. HEADER ===================== */
+header{position:sticky;top:0;z-index:40;background:rgba(29,15,7,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line)}
+.header-in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+.brand{display:flex;align-items:center;gap:11px;background:none;border:0;color:var(--cream);
+  text-align:left;padding:4px;min-height:44px}
+.brand .logo{width:46px;height:46px;flex:0 0 46px}
+.brand b{font-size:19px;letter-spacing:.14em;display:block;line-height:1.05}
+.brand small{font-size:10px;letter-spacing:.34em;color:var(--gold);text-transform:uppercase}
+.menu-btn{background:var(--orange);color:#fff;border:0;border-radius:999px;padding:11px 26px;
+  font-weight:700;min-height:44px}
+.menu-btn:hover{background:var(--orange2)}
+
+/* ===================== 3. HERO ===================== */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center;padding:64px 0 54px}
+.kicker{color:var(--gold);font-weight:700;letter-spacing:.22em;font-size:13px;text-transform:uppercase;margin:0 0 14px}
+h1{font-size:clamp(52px,9vw,96px);line-height:.95;margin:0 0 18px;letter-spacing:-.01em;font-weight:900}
+h1 .cane{color:var(--orange)}
+.hero p.lead{color:var(--muted);font-size:19px;line-height:1.55;max-width:30em;margin:0 0 28px}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap}
+.btn{border:0;border-radius:999px;padding:14px 28px;font-weight:700;min-height:48px;font-size:16px}
+.btn-orange{background:var(--orange);color:#fff}
+.btn-orange:hover{background:var(--orange2)}
+.btn-ghost{background:transparent;color:var(--cream);border:1.5px solid var(--line)}
+.btn-ghost:hover{border-color:var(--orange)}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover{background:var(--green2)}
+.hero-art{text-align:center}
+.hero-art svg{max-width:100%;height:auto;filter:drop-shadow(0 24px 34px rgba(0,0,0,.5))}
+.hero-art figcaption{letter-spacing:.22em;font-size:11px;color:var(--muted);text-transform:uppercase;margin-top:10px}
+figure{margin:0}
+
+/* ===================== 4. CATEGORIES & MENU ===================== */
+section.block{padding:26px 0 44px}
+h2{font-size:clamp(28px,4.5vw,40px);margin:0 0 8px;font-weight:850}
+.sub{color:var(--muted);margin:0 0 24px;line-height:1.5}
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.cat-card{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:var(--radius);padding:24px 20px;text-align:left;color:var(--cream);min-height:150px;
+  display:flex;flex-direction:column;gap:8px}
+.cat-card:hover{border-color:var(--orange)}
+.cat-card .ic{font-size:34px;line-height:1}
+.cat-card b{font-size:20px}
+.cat-card span{color:var(--muted);font-size:14px;line-height:1.45}
+.cat-card .from{color:var(--gold);font-weight:700;margin-top:auto}
+.back-row{display:flex;gap:18px;flex-wrap:wrap;margin:26px 0 6px}
+.back-row button{background:none;border:0;color:var(--orange2);font-weight:700;padding:8px 2px;min-height:40px;font-size:15px}
+.item-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-top:20px}
+.item{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:var(--radius);overflow:hidden}
+.item-head{width:100%;background:none;border:0;color:var(--cream);text-align:left;padding:18px 20px;
+  display:flex;gap:12px;align-items:flex-start;min-height:44px}
+.item-head .grow{flex:1;min-width:0}
+.item-head b{font-size:18px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.item-head .ing{color:var(--muted);font-size:14px;line-height:1.5;margin-top:5px;display:block}
+.price{color:var(--gold);font-weight:850;font-size:19px;white-space:nowrap}
+.chev{color:var(--orange2);font-size:20px;transition:transform .2s}
+.item.open .chev{transform:rotate(180deg)}
+.veg-mark{width:18px;height:18px;border:2px solid var(--green);border-radius:4px;display:inline-flex;
+  align-items:center;justify-content:center;flex:0 0 18px}
+.veg-mark i{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.veg-mark.nonveg{border-color:var(--red)}
+.veg-mark.nonveg i{background:var(--red);border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.soldout{color:#ffb3ab;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.item-body{border-top:1px solid var(--line);padding:16px 20px 20px;display:none}
+.item.open .item-body{display:block}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+label.fl{display:block;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+label.fl select,label.fl input,label.fl textarea{margin-top:6px;width:100%;background:var(--cocoa2);
+  color:var(--cream);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
+.err{color:#ffb3ab;font-size:14px;font-weight:600;margin:0 0 10px;display:none}
+.err.show{display:block}
+.add-btn{width:100%}
+.added-msg{color:#8fe6b2;font-weight:700;margin:10px 0 0;display:none}
+.added-msg.show{display:block}
+
+/* ===================== 5. VISIT & FOOTER ===================== */
+.visit{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:var(--radius);padding:30px;margin-bottom:50px}
+.visit p{color:var(--muted);line-height:1.65;margin:6px 0}
+footer{border-top:1px solid var(--line);padding:24px 0 110px;color:var(--muted);font-size:14px}
+.footer-in{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center}
+.footer-links{display:flex;gap:6px;flex-wrap:wrap}
+.footer-links button{background:none;border:0;color:var(--muted);padding:10px 12px;min-height:40px;
+  text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.footer-links button:hover{color:var(--cream)}
+
+/* ===================== 6. CART PILL, SHEET & MODALS ===================== */
+.cart-pill{position:fixed;right:18px;z-index:60;background:var(--green);color:#fff;border:0;
+  border-radius:999px;padding:15px 26px;font-weight:800;font-size:17px;min-height:54px;
+  box-shadow:0 12px 28px rgba(0,0,0,.5);
+  bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.cart-pill:hover{background:var(--green2)}
+.overlay{position:fixed;inset:0;background:rgba(10,4,1,.72);z-index:70;display:none;
+  align-items:flex-end;justify-content:center}
+.overlay.show{display:flex}
+.sheet{background:var(--cocoa2);border:1px solid var(--line);border-bottom:0;width:min(640px,100%);
+  max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;padding:22px 22px
+  calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.sheet.center{border-radius:22px;border-bottom:1px solid var(--line);margin:auto 14px;width:min(560px,calc(100% - 28px))}
+.overlay.center{align-items:center}
+.sheet h3{margin:0;font-size:24px}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.x-btn{background:var(--panel2);color:var(--cream);border:1px solid var(--line);border-radius:50%;
+  width:42px;height:42px;font-size:18px;flex:0 0 42px}
+.cart-line{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);
+  background:var(--panel);border-radius:14px;padding:14px;margin-top:12px}
+.cart-line .num{background:var(--orange);color:#fff;font-weight:850;width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;flex:0 0 28px;font-size:14px}
+.cart-line .grow{flex:1;min-width:0;line-height:1.5}
+.cart-line .amt{font-weight:850;color:var(--gold);white-space:nowrap}
+.line-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--panel2);color:var(--cream);border:1px solid var(--line);border-radius:999px;
+  padding:9px 15px;font-weight:700;min-height:40px;font-size:14px}
+.chip.danger{color:#ffb3ab}
+.total-row{display:flex;justify-content:space-between;font-size:20px;font-weight:850;
+  border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+.empty{color:var(--muted);text-align:center;padding:34px 10px;line-height:1.6}
+.sheet .btn{width:100%;margin-top:16px}
+.note{color:var(--muted);font-size:13px;line-height:1.55}
+
+/* ===================== 7. BILL / ORDER CARD ===================== */
+.receipt{background:#fffdf7;color:#241407;border-radius:14px;padding:22px;margin-top:14px;
+  font-size:14.5px;line-height:1.55}
+.receipt h4{margin:0;text-align:center;font-size:22px;letter-spacing:.06em}
+.receipt .c{text-align:center}
+.receipt .muted{color:#6b543d}
+.receipt hr{border:0;border-top:1.5px dashed #b89b78;margin:13px 0}
+.receipt table{width:100%;border-collapse:collapse}
+.receipt td,.receipt th{padding:4px 0;vertical-align:top;text-align:left}
+.receipt .r{text-align:right;white-space:nowrap}
+.receipt .grand{font-size:19px;font-weight:900}
+.pay-row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.pay-row .chip{flex:1}
+.pay-row .chip.sel{background:var(--orange);border-color:var(--orange);color:#fff}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.btn-row .btn{margin-top:0;padding:13px 10px;font-size:15px}
+.paid-badge{display:inline-block;background:#e2f6e8;color:#146c36;font-weight:850;border-radius:999px;
+  padding:4px 14px;margin-top:8px}
+
+/* ===================== 8. COUNTER & SETTINGS ===================== */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:20px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.stat small{color:var(--muted);letter-spacing:.08em;text-transform:uppercase;font-size:11px;font-weight:700}
+.stat b{display:block;font-size:28px;margin-top:6px;color:var(--gold)}
+.search{width:100%;background:var(--cocoa2);color:var(--cream);border:1px solid var(--line);
+  border-radius:12px;padding:13px 16px;min-height:50px;margin-bottom:16px}
+.order-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;margin-bottom:14px}
+.order-card .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.order-card ul{margin:10px 0;padding-left:20px;color:var(--muted);line-height:1.6}
+.order-card select{background:var(--cocoa2);color:var(--cream);border:1px solid var(--line);
+  border-radius:10px;padding:9px 10px;min-height:42px}
+.status{font-weight:850;color:var(--gold)}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:16px 0}
+.menu-edit{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:var(--panel)}
+.menu-edit b{display:block;margin-bottom:10px}
+.menu-edit .row{display:grid;grid-template-columns:110px 1fr;gap:10px}
+.menu-edit .row2{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-top:10px}
+.check-label{display:flex;align-items:center;gap:9px;min-height:44px;padding:6px 2px;font-weight:600}
+.check-label input{width:22px;height:22px;accent-color:var(--orange)}
+.saved-msg{color:#8fe6b2;font-weight:700;display:none;margin-top:12px}
+.saved-msg.show{display:block}
+
+/* ===================== 9. PREPARING OVERLAY & TOAST ===================== */
+.preparing{position:fixed;inset:0;z-index:90;background:rgba(20,9,3,.88);display:none;
+  flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.preparing.show{display:flex}
+.flame{font-size:54px;animation:flick 0.7s ease-in-out infinite alternate}
+@keyframes flick{from{transform:scale(1) rotate(-2deg)}to{transform:scale(1.12) rotate(2deg)}}
+.preparing p{letter-spacing:.28em;text-transform:uppercase;color:var(--gold);font-weight:700;margin:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);z-index:95;
+  background:var(--green);color:#fff;font-weight:750;border-radius:999px;padding:13px 24px;
+  opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;
+  bottom:calc(88px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){.flame{animation:none}html{scroll-behavior:auto}}
+
+/* ===================== 10. MOBILE ===================== */
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;padding:42px 0 36px;gap:26px}
+  .item-list{grid-template-columns:1fr}
+  .field-row{grid-template-columns:1fr 1fr}
+  .menu-edit .row{grid-template-columns:96px 1fr}
+  .btn-row{grid-template-columns:1fr}
+}
+
+/* ===================== 11. PRINT (80mm thermal) ===================== */
+#print-area{display:none}
+@media print{
+  @page{size:80mm auto;margin:4mm}
+  body{background:#fff;padding:0}
+  body>*{display:none!important}
+  #print-area{display:block!important;color:#000;font-family:"Courier New",monospace;
+    font-size:12.5px;line-height:1.5;width:72mm}
+  #print-area h4{margin:0;text-align:center;font-size:19px}
+  #print-area .c{text-align:center}
+  #print-area hr{border:0;border-top:1px dashed #000;margin:8px 0}
+  #print-area table{width:100%;border-collapse:collapse}
+  #print-area td{padding:2px 0;vertical-align:top}
+  #print-area .r{text-align:right;white-space:nowrap}
+  #print-area .grand{font-size:16px;font-weight:900}
+}
+</style>
+</head>
+<body>
+<!-- ===================== HEADER ===================== -->
+<header>
+  <div class="wrap header-in">
+    <button class="brand" id="brand-home" aria-label="Wrap Cane — back to home">
+      <!-- Flame logo, drawn inline so the file needs no image files -->
+      <svg class="logo" viewBox="0 0 100 100" role="img" aria-label="Wrap Cane flame logo">
+        <circle cx="50" cy="50" r="47" fill="#fff6ea"/>
+        <circle cx="50" cy="50" r="47" fill="none" stroke="#f5b942" stroke-width="4"/>
+        <path d="M50 12c4 10 14 14 14 26a14 14 0 1 1-28 0c0-7 4-10 7-16 1 5 3 7 6 9-1-7 0-13 1-19z" fill="#f06423"/>
+        <path d="M50 30c2 5 7 7 7 13a7 7 0 1 1-14 0c0-5 4-7 7-13z" fill="#f5b942"/>
+        <rect x="24" y="60" width="52" height="15" rx="7.5" fill="#e8c48a"/>
+        <path d="M30 60c3-6 9-8 14-5M56 55c5-3 11-1 14 5" stroke="#1faa59" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <text x="50" y="90" text-anchor="middle" font-size="10.5" font-weight="900" fill="#5a2c10" letter-spacing="1">WRAP CANE</text>
+      </svg>
+      <span><b>WRAP CANE</b><small>Authentic Style</small></span>
+    </button>
+    <button class="menu-btn" id="header-menu">Menu</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ===================== HOME VIEW ===================== -->
+  <div id="view-home">
+    <div class="hero">
+      <div>
+        <p class="kicker">Hot • Fresh • Made with care</p>
+        <h1>WRAP <span class="cane">CANE</span></h1>
+        <p class="lead">Wraps rolled to order, burgers and sandwiches off the grill,
+          crisp fries and juices squeezed fresh — right here in Maddur.</p>
+        <div class="cta-row">
+          <button class="btn btn-orange" id="cta-explore">Explore menu ↓</button>
+          <button class="btn btn-ghost" id="cta-juices">View Juices</button>
+        </div>
+      </div>
+      <figure class="hero-art">
+        <!-- Wrap illustration, drawn inline -->
+        <svg viewBox="0 0 520 360" role="img" aria-label="Illustration of a fresh wrap on a wooden board">
+          <rect x="30" y="120" width="460" height="190" rx="34" fill="#8a5426"/>
+          <rect x="48" y="138" width="424" height="154" rx="26" fill="none" stroke="#c98d4e" stroke-width="3"/>
+          <circle cx="330" cy="170" r="118" fill="#f3d79b"/>
+          <circle cx="330" cy="170" r="118" fill="none" stroke="#dcb26e" stroke-width="4"/>
+          <g fill="#dcb26e"><circle cx="290" cy="105" r="7"/><circle cx="365" cy="88" r="6"/>
+            <circle cx="405" cy="150" r="7"/><circle cx="275" cy="215" r="6"/><circle cx="360" cy="240" r="7"/>
+            <circle cx="300" cy="160" r="5"/><circle cx="395" cy="205" r="5"/></g>
+          <path d="M232 196c40-26 130-30 196-8-58 22-150 26-196 8z" fill="#e0483e"/>
+          <ellipse cx="300" cy="182" rx="24" ry="9" fill="#1faa59"/>
+          <ellipse cx="372" cy="178" rx="24" ry="9" fill="#1faa59"/>
+          <ellipse cx="338" cy="192" rx="22" ry="8" fill="#f5b942"/>
+          <ellipse cx="262" cy="196" rx="20" ry="8" fill="#f5b942"/>
+          <g fill="#e8dcc4"><path d="M120 70l5 14 14 5-14 5-5 14-5-14-14-5 14-5z"/>
+            <path d="M440 46l4 11 11 4-11 4-4 11-4-11-11-4 11-4z"/>
+            <path d="M92 150l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></g>
+        </svg>
+        <figcaption>Freshly prepared • Wrapped with taste</figcaption>
+      </figure>
+    </div>
+
+    <section class="block" id="categories">
+      <h2>Pick a craving</h2>
+      <p class="sub">Five little menus, everything made fresh when you order.</p>
+      <div class="cat-grid" id="cat-grid"></div>
+    </section>
+
+    <section class="visit" id="visit">
+      <h2>Come say hello</h2>
+      <p id="visit-address">Wrap Cane, Maddur, Mandya, Karnataka 571428</p>
+      <p id="visit-timings"></p>
+      <p style="margin-top:18px"><a class="btn btn-orange" id="visit-call" href="tel:+916364459088"
+        style="text-decoration:none;display:inline-block">Call us · 63644 59088</a></p>
+    </section>
+  </div>
+
+  <!-- ===================== CATEGORY / MENU VIEW ===================== -->
+  <div id="view-category" class="hidden">
+    <div class="back-row">
+      <button id="back-home">← Back to home</button>
+      <button id="back-cats">All categories</button>
+    </div>
+    <h2 id="cat-title"></h2>
+    <p class="sub" id="cat-sub"></p>
+    <div class="item-list" id="item-list"></div>
+    <div style="height:60px"></div>
+  </div>
+
+  <!-- ===================== COUNTER VIEW ===================== -->
+  <div id="view-counter" class="hidden">
+    <div class="back-row"><button id="counter-home">← Back to home</button></div>
+    <h2>Counter</h2>
+    <p class="sub">Today's orders, sales and shop settings — saved on this device.</p>
+    <div class="stat-grid">
+      <div class="stat"><small>Today's sales</small><b id="stat-sales">₹0</b></div>
+      <div class="stat"><small>Orders today</small><b id="stat-orders">0</b></div>
+      <div class="stat"><small>Paid today</small><b id="stat-paid">₹0</b></div>
+    </div>
+    <input class="search" id="bill-search" type="search" placeholder="Search by bill no., order no. or item…"
+      aria-label="Search bills">
+    <div id="orders-list"></div>
+
+    <section class="block" id="settings">
+      <h2>Settings</h2>
+      <p class="sub">Shop details printed on every bill. Leave GSTIN / FSSAI / timings blank until you have them.</p>
+      <div class="settings-grid">
+        <label class="fl">Shop name<input id="set-name" aria-label="Shop name" type="text"></label>
+        <label class="fl">Phone<input id="set-phone" aria-label="Phone" type="tel"></label>
+        <label class="fl">Address<input id="set-address" aria-label="Address" type="text"></label>
+        <label class="fl">Timings<input id="set-timings" aria-label="Timings" type="text" placeholder="e.g. 11 AM – 10 PM"></label>
+        <label class="fl">GSTIN<input id="set-gstin" aria-label="GSTIN" type="text" placeholder="To be added"></label>
+        <label class="fl">FSSAI<input id="set-fssai" aria-label="FSSAI" type="text" placeholder="To be added"></label>
+        <label class="fl">GST rate % (total)<input id="set-gst" aria-label="GST rate percent" type="number" min="0" max="28" step="0.5"></label>
+      </div>
+      <button class="btn btn-orange" id="save-settings">Save shop details</button>
+      <p class="saved-msg" id="settings-saved">Saved ✓</p>
+
+      <h2 style="margin-top:44px">Menu editor</h2>
+      <p class="sub">Change prices, ingredients, veg / non-veg, or mark an item sold out.</p>
+      <div id="menu-editor"></div>
+      <div class="cta-row">
+        <button class="btn btn-orange" id="save-menu">Save menu changes</button>
+        <button class="btn btn-ghost" id="reset-menu">Reset to default menu</button>
+      </div>
+      <p class="saved-msg" id="menu-saved">Menu saved ✓</p>
+      <div style="height:70px"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap footer-in">
+    <span>© <span id="year"></span> Wrap Cane · Maddur</span>
+    <span>Hot &amp; fresh, served with a smile</span>
+    <span class="footer-links">
+      <button id="footer-counter">Counter</button>
+      <button id="footer-download">Download this page (.html)</button>
+    </span>
+  </div>
+</footer>
+
+<!-- Floating cart button — always visible -->
+<button class="cart-pill" id="cart-pill">🛒 Cart (<span id="cart-count">0</span>)</button>
+
+<!-- Cart bottom sheet -->
+<div class="overlay" id="cart-overlay" role="dialog" aria-modal="true" aria-label="Your cart">
+  <div class="sheet">
+    <div class="sheet-head"><h3>Your cart</h3>
+      <button class="x-btn" id="cart-close" aria-label="Close cart">✕</button></div>
+    <p class="note">Items are numbered in preparation order — use ↑ First / ↓ Later to change
+      which item the kitchen makes first.</p>
+    <div id="cart-lines"></div>
+    <div class="total-row"><span>Total</span><span id="cart-total">₹0</span></div>
+    <button class="btn btn-green" id="checkout-btn">Place Order &amp; Generate Bill</button>
+    <p class="note" style="text-align:center;margin-top:10px">GST is added on the bill. Pay at the counter.</p>
+  </div>
+</div>
+
+<!-- Bill / order card modal -->
+<div class="overlay center" id="bill-overlay" role="dialog" aria-modal="true" aria-label="Order details and bill">
+  <div class="sheet center">
+    <div class="sheet-head"><h3>Order Details / Bill</h3>
+      <button class="x-btn" id="bill-close" aria-label="Close bill">✕</button></div>
+    <div class="receipt" id="bill-receipt"></div>
+    <div class="pay-row" id="pay-row" role="group" aria-label="Payment mode">
+      <button class="chip" data-pay="Cash">Cash</button>
+      <button class="chip" data-pay="UPI">UPI</button>
+      <button class="chip" data-pay="Card">Card</button>
+    </div>
+    <button class="btn btn-green" id="mark-paid-btn">Mark Paid</button>
+    <div class="btn-row">
+      <button class="btn btn-orange" id="print-bill-btn">Print Bill</button>
+      <button class="btn btn-ghost" id="print-kot-btn">Print Order Card</button>
+    </div>
+    <p class="note" style="text-align:center;margin-top:10px">Print layout is set for 80mm thermal rolls.</p>
+  </div>
+</div>
+
+<!-- Brief "Preparing…" overlay -->
+<div class="preparing" id="preparing" aria-hidden="true">
+  <div class="flame">🔥</div><p>Preparing…</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div id="print-area"></div>
+
 <script>
-const categories=[
-{key:'rolls',name:'Wraps & Rolls',icon:'🌯',blurb:'Freshly rolled, full of flavour.',items:[
-['Veg Roll',69,'Roti, mixed vegetables, onion, cabbage and house sauce.'],['Paneer Roll',78,'Roti, paneer, onion, capsicum and house sauce.'],['Chicken Roll',79,'Roti, chicken, onion, cabbage and house sauce.'],['Seekh Roll',89,'Roti, seekh kebab, onion and mint sauce.'],['Egg Roll',69,'Roti, egg, onion and house sauce.']]},
-{key:'burgers',name:'Burgers',icon:'🍔',blurb:'Juicy, satisfying favourites.',items:[
-['Veg Burger',79,'Burger bun, vegetable patty, lettuce, onion and sauce.'],['Aloo Tikki Burger',89,'Burger bun, potato tikki, lettuce, onion and sauce.'],['Chicken Burger',89,'Burger bun, chicken patty, lettuce, onion and sauce.'],['Cheese Burger',99,'Burger bun, patty, cheese, lettuce and sauce.'],['Paneer Burger',79,'Burger bun, paneer patty, lettuce, onion and sauce.']]},
-{key:'sandwiches',name:'Sandwiches',icon:'🥪',blurb:'Toasty bites made fresh.',items:[
-['Veg Sandwich',69,'Bread, mixed vegetables, cheese and house spread.'],['Chicken Grill Sandwich',89,'Grilled bread, chicken, onion, cheese and house spread.'],['Cheese Sandwich',99,'Bread, cheese, vegetables and house spread.'],['Chicken Sandwich',89,'Bread, chicken, lettuce, onion and house spread.'],['Paneer Sandwich',79,'Bread, paneer, vegetables, cheese and house spread.']]},
-{key:'fries',name:'Fries',icon:'🍟',blurb:'Golden, crisp and tasty.',items:[
-['Regular Fries',69,'Potato fries, salt and seasoning.'],['Peri Peri Fries',79,'Potato fries, peri peri seasoning and salt.'],['Cheesy Fries',89,'Potato fries, cheese sauce and seasoning.'],['Mexican Loaded Fries',99,'Fries, cheese, salsa, onion and Mexican-style seasoning.'],['Chicken Loaded Fries',99,'Fries, chicken, cheese sauce and seasoning.']]},
-{key:'juices',name:'Juices',icon:'🥤',blurb:'Cool fruit sips at friendly prices.',items:[
-['Lime Juice',29,'Fresh lime, water, sugar and ice.'],['Watermelon Juice',39,'Watermelon and ice.'],['Pineapple Juice',39,'Pineapple, water and ice.'],['Mango Juice',49,'Mango, water or milk, and ice.'],['Apple Juice',39,'Apple, water and ice.'],['Orange Juice',39,'Fresh orange and ice.'],['Sweet Lime Juice',39,'Sweet lime and ice.'],['Grape Juice',39,'Grapes and ice.']]}
+"use strict";
+/* =====================================================================
+   WRAP CANE — all the page logic lives in this one script.
+   Sections: 1 Menu data · 2 Storage · 3 Helpers · 4 Views ·
+             5 Menu rendering · 6 Cart · 7 Billing · 8 Counter ·
+             9 Settings · 10 Page wiring
+   ===================================================================== */
+
+/* ================= 1. MENU DATA — EDIT PRICES HERE =================
+   veg:true shows the green veg mark; veg:false the red non-veg mark.
+   soldOut:true hides the add-to-cart controls for that item.        */
+var CATEGORIES = [
+  { id:"wraps",     name:"Wraps & Rolls", icon:"🌯", blurb:"Soft roti, crunchy veg, house sauce — rolled hot." },
+  { id:"burgers",   name:"Burgers",       icon:"🍔", blurb:"Toasted buns and juicy patties, stacked fresh." },
+  { id:"sandwiches",name:"Sandwiches",    icon:"🥪", blurb:"Grilled golden with generous fillings." },
+  { id:"fries",     name:"Fries",         icon:"🍟", blurb:"Crisp, seasoned and loaded your way." },
+  { id:"juices",    name:"Juices",        icon:"🧃", blurb:"Fresh fruit, squeezed when you order." }
 ];
-const homePage=document.getElementById('homePage'),menuPage=document.getElementById('menuPage'),categoryGrid=document.getElementById('categoryGrid'),categoryView=document.getElementById('categoryView'),foodList=document.getElementById('foodList');
-const foodArt={"Veg Roll":["🌯","🥬","🍅","🥒"],"Paneer Roll":["🌯","🧀","🫑","🧅"],"Chicken Roll":["🌯","🍗","🥬","🧅"],"Seekh Roll":["🌯","🍢","🧅","🌿"],"Egg Roll":["🌯","🥚","🧅","🌶️"],"Veg Burger":["🍔","🥬","🍅","🥔"],"Aloo Tikki Burger":["🍔","🥔","🧅","🥬"],"Chicken Burger":["🍔","🍗","🧀","🥬"],"Cheese Burger":["🍔","🧀","🍅","🥬"],"Paneer Burger":["🍔","🧀","🫑","🥬"],"Veg Sandwich":["🥪","🥬","🍅","🧀"],"Chicken Grill Sandwich":["🥪","🍗","🧀","🔥"],"Cheese Sandwich":["🥪","🧀","🍅","🥬"],"Chicken Sandwich":["🥪","🍗","🥬","🧅"],"Paneer Sandwich":["🥪","🧀","🫑","🥬"],"Regular Fries":["🍟","🥔","🧂","✨"],"Peri Peri Fries":["🍟","🌶️","🥔","🔥"],"Cheesy Fries":["🍟","🧀","🥔","✨"],"Mexican Loaded Fries":["🍟","🌶️","🧀","🍅"],"Chicken Loaded Fries":["🍟","🍗","🧀","🥔"],"Lime Juice":["🍋","🥤","🧊","✨"],"Watermelon Juice":["🍉","🥤","🧊","🍃"],"Pineapple Juice":["🍍","🥤","🧊","✨"],"Mango Juice":["🥭","🥤","🧊","✨"],"Apple Juice":["🍎","🥤","🧊","🍃"],"Orange Juice":["🍊","🥤","🧊","✨"],"Sweet Lime Juice":["🍋","🥤","🧊","🍃"],"Grape Juice":["🍇","🥤","🧊","🍃"]};
-function playPrepAnimation(label,icon,done){const overlay=document.getElementById('prepOverlay'),title=document.getElementById('prepTitle'),food=document.getElementById('prepFood'),burst=document.getElementById('prepBurst');const art=Array.isArray(icon)?icon:[icon||'🌯'];title.textContent='Preparing '+label;const itemLabel=label.toLowerCase();overlay.dataset.kind=itemLabel.includes('juice')||itemLabel==='juices'?'juice':itemLabel.includes('burger')||itemLabel==='burgers'?'burger':itemLabel.includes('sandwich')||itemLabel==='sandwiches'?'sandwich':itemLabel.includes('fries')||itemLabel==='fries'?'fries':'wrap';food.textContent=art[0];burst.innerHTML=art.slice(1).map((emoji,i)=>'<span style="animation-delay:'+(i*.08)+'s">'+emoji+'</span>').join('');overlay.hidden=false;food.style.animation='none';void food.offsetWidth;food.style.animation='';window.setTimeout(()=>{overlay.hidden=true;done()},2300)}
-function showMenu(){homePage.hidden=true;menuPage.hidden=false;categoryGrid.hidden=false;categoryView.hidden=true;window.scrollTo(0,0);document.getElementById('menuTitle').focus();history.replaceState(null,'','#menu')}
-function showHome(){menuPage.hidden=true;homePage.hidden=false;window.scrollTo(0,0);document.getElementById('homeTitle').focus();history.replaceState(null,'','#home')}
-function openCategory(cat){playPrepAnimation(cat.name.toLowerCase(),cat.icon,()=>{categoryGrid.hidden=true;categoryView.hidden=false;categoryView.style.animation='none';void categoryView.offsetWidth;categoryView.style.animation='';document.getElementById('categoryIcon').textContent=cat.icon;document.getElementById('categoryTitle').textContent=cat.name;foodList.innerHTML='';cat.items.forEach(([name,price,ingredients])=>{const card=document.createElement('details');card.className='food-card';const summary=document.createElement('summary');const logo=document.createElement('img');logo.className='food-logo';logo.src='wrap-cane-logo.jpg';logo.alt='';const label=document.createElement('span');label.innerHTML='<span class="food-name"></span><span class="food-price"></span>';label.querySelector('.food-name').textContent=name;label.querySelector('.food-price').textContent='₹'+price;summary.append(logo,label);summary.addEventListener('click',e=>{if(!card.open){e.preventDefault();playPrepAnimation(name.toLowerCase(),foodArt[name]||[cat.icon,'✨','🍽️'],()=>{card.open=true})}});const info=document.createElement('div');info.className='food-info';const heading=document.createElement('h3');heading.textContent='Typical ingredients';const details=document.createElement('p');details.textContent=ingredients+' Ingredients are suggestions; please confirm with the shop for the exact recipe.';const order=document.createElement('a');order.className='order-button';order.target='_blank';order.rel='noopener';order.textContent='Order on WhatsApp';order.href='https://wa.me/916364459088?text='+encodeURIComponent('Hello Wrap Cane! I would like to order '+name+' (₹'+price+'). Please confirm availability.');const note=document.createElement('span');note.className='order-note';note.textContent='WhatsApp opens with this item; tap Send to place your order.';info.append(heading,details,order,note);card.append(summary,info);foodList.append(card)});window.scrollTo(0,0);document.getElementById('categoryTitle').focus?.()})}
-categories.forEach(cat=>{const button=document.createElement('button');button.type='button';button.className='category-card';button.setAttribute('aria-label','Open '+cat.name);button.innerHTML='<span class="icon"></span><h2></h2><p></p>';button.querySelector('.icon').textContent=cat.icon;button.querySelector('h2').textContent=cat.name;button.querySelector('p').textContent=cat.blurb;button.addEventListener('click',()=>openCategory(cat));categoryGrid.append(button)});
-document.getElementById('menuButton').addEventListener('click',showMenu);document.getElementById('heroMenu').addEventListener('click',showMenu);document.getElementById('backButton').addEventListener('click',showHome);document.getElementById('categoryBack').addEventListener('click',()=>{categoryView.hidden=true;categoryGrid.hidden=false;window.scrollTo(0,0)});document.getElementById('brandLink').addEventListener('click',e=>{e.preventDefault();showHome()});document.getElementById('year').textContent=new Date().getFullYear();
+
+var DEFAULT_MENU = [
+  /* --- Wraps & Rolls --- */
+  { id:"veg-roll",     cat:"wraps", name:"Veg Roll",     price:69, veg:true,  soldOut:false, ingredients:"Roti, mixed vegetables, onion, cabbage, house sauce" },
+  { id:"paneer-roll",  cat:"wraps", name:"Paneer Roll",  price:78, veg:true,  soldOut:false, ingredients:"Roti, paneer, onion, capsicum, house sauce" },
+  { id:"chicken-roll", cat:"wraps", name:"Chicken Roll", price:79, veg:false, soldOut:false, ingredients:"Roti, chicken, onion, cabbage, house sauce" },
+  { id:"seekh-roll",   cat:"wraps", name:"Seekh Roll",   price:89, veg:false, soldOut:false, ingredients:"Roti, seekh kebab, onion, mint sauce" },
+  { id:"egg-roll",     cat:"wraps", name:"Egg Roll",     price:69, veg:false, soldOut:false, ingredients:"Roti, egg, onion, house sauce" },
+  /* --- Burgers --- */
+  { id:"veg-burger",        cat:"burgers", name:"Veg Burger",        price:79, veg:true,  soldOut:false, ingredients:"Bun, veg patty, lettuce, tomato, onion, house sauce" },
+  { id:"aloo-tikki-burger", cat:"burgers", name:"Aloo Tikki Burger", price:89, veg:true,  soldOut:false, ingredients:"Bun, aloo tikki, lettuce, onion, mint mayo" },
+  { id:"chicken-burger",    cat:"burgers", name:"Chicken Burger",    price:89, veg:false, soldOut:false, ingredients:"Bun, chicken patty, lettuce, tomato, house sauce" },
+  { id:"cheese-burger",     cat:"burgers", name:"Cheese Burger",     price:99, veg:true,  soldOut:false, ingredients:"Bun, veg patty, cheese slice, lettuce, tomato, house sauce" },
+  { id:"paneer-burger",     cat:"burgers", name:"Paneer Burger",     price:79, veg:true,  soldOut:false, ingredients:"Bun, paneer patty, lettuce, onion, mint mayo" },
+  /* --- Sandwiches --- */
+  { id:"veg-sandwich",           cat:"sandwiches", name:"Veg Sandwich",           price:69, veg:true,  soldOut:false, ingredients:"Bread, cucumber, tomato, onion, mint chutney" },
+  { id:"chicken-grill-sandwich", cat:"sandwiches", name:"Chicken Grill Sandwich", price:89, veg:false, soldOut:false, ingredients:"Bread, grilled chicken, onion, capsicum, house sauce" },
+  { id:"cheese-sandwich",        cat:"sandwiches", name:"Cheese Sandwich",        price:99, veg:true,  soldOut:false, ingredients:"Bread, cheese, tomato, capsicum, house sauce" },
+  { id:"chicken-sandwich",       cat:"sandwiches", name:"Chicken Sandwich",       price:89, veg:false, soldOut:false, ingredients:"Bread, chicken, lettuce, tomato, mayo" },
+  { id:"paneer-sandwich",        cat:"sandwiches", name:"Paneer Sandwich",        price:79, veg:true,  soldOut:false, ingredients:"Bread, paneer, onion, capsicum, mint chutney" },
+  /* --- Fries --- */
+  { id:"regular-fries",        cat:"fries", name:"Regular Fries",        price:69, veg:true,  soldOut:false, ingredients:"Potato fries, salt" },
+  { id:"peri-peri-fries",      cat:"fries", name:"Peri Peri Fries",      price:79, veg:true,  soldOut:false, ingredients:"Potato fries, peri peri seasoning" },
+  { id:"cheesy-fries",         cat:"fries", name:"Cheesy Fries",         price:89, veg:true,  soldOut:false, ingredients:"Potato fries, cheese sauce, herbs" },
+  { id:"mexican-loaded-fries", cat:"fries", name:"Mexican Loaded Fries", price:99, veg:true,  soldOut:false, ingredients:"Potato fries, cheese sauce, salsa, onion, capsicum, jalapeño" },
+  { id:"chicken-loaded-fries", cat:"fries", name:"Chicken Loaded Fries", price:99, veg:false, soldOut:false, ingredients:"Potato fries, chicken, cheese sauce, onion, house sauce" },
+  /* --- Juices --- */
+  { id:"lime-juice",       cat:"juices", name:"Lime Juice",       price:29, veg:true, soldOut:false, ingredients:"Fresh lime, mint, soda or water" },
+  { id:"watermelon-juice", cat:"juices", name:"Watermelon Juice", price:39, veg:true, soldOut:false, ingredients:"Fresh watermelon, mint" },
+  { id:"pineapple-juice",  cat:"juices", name:"Pineapple Juice",  price:39, veg:true, soldOut:false, ingredients:"Fresh pineapple" },
+  { id:"mango-juice",      cat:"juices", name:"Mango Juice",      price:49, veg:true, soldOut:false, ingredients:"Fresh mango" },
+  { id:"apple-juice",      cat:"juices", name:"Apple Juice",      price:39, veg:true, soldOut:false, ingredients:"Fresh apple" },
+  { id:"orange-juice",     cat:"juices", name:"Orange Juice",     price:39, veg:true, soldOut:false, ingredients:"Fresh orange" },
+  { id:"sweet-lime-juice", cat:"juices", name:"Sweet Lime Juice", price:39, veg:true, soldOut:false, ingredients:"Fresh sweet lime (mosambi)" },
+  { id:"grape-juice",      cat:"juices", name:"Grape Juice",      price:39, veg:true, soldOut:false, ingredients:"Fresh grapes" }
+];
+
+var DEFAULT_SETTINGS = {
+  name:"Wrap Cane",
+  address:"Wrap Cane, Maddur, Mandya, Karnataka 571428",
+  phone:"6364459088",
+  timings:"", gstin:"", fssai:"",
+  gstRate:5            /* total GST % — split half CGST, half SGST */
+};
+
+/* ================= 2. STORAGE (browser localStorage) ================= */
+var LS = { menu:"wrapcane_menu", settings:"wrapcane_settings",
+           cart:"wrapcane_cart", orders:"wrapcane_orders", counters:"wrapcane_counters" };
+function load(key, fallback){
+  try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+  catch(e){ return fallback; }
+}
+function save(key, value){
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch(e){ /* storage full/blocked */ }
+}
+var menu     = load(LS.menu, null) || JSON.parse(JSON.stringify(DEFAULT_MENU));
+var settings = Object.assign({}, DEFAULT_SETTINGS, load(LS.settings, {}));
+var cart     = load(LS.cart, []);        /* [{itemId,name,price,qty,table}] in preparation order */
+var orders   = load(LS.orders, []);      /* completed orders with bill details */
+var counters = load(LS.counters, { order:0, bill:0 });
+var currentOrderId = null;               /* order shown in the bill modal */
+
+/* ================= 3. HELPERS ================= */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function money(n){ return "₹" + (Math.round(n * 100) / 100).toLocaleString("en-IN",
+  { minimumFractionDigits: (n % 1 === 0 ? 0 : 2), maximumFractionDigits: 2 }); }
+function money2(n){ return "₹" + n.toFixed(2); }
+function vegMark(veg){
+  return '<span class="veg-mark' + (veg ? "" : " nonveg") + '" title="' + (veg ? "Veg" : "Non-veg") +
+         '" aria-label="' + (veg ? "Vegetarian" : "Non-vegetarian") + '"><i></i></span>';
+}
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+}
+/* Brief flame "Preparing…" overlay, then run the action */
+function preparing(then){
+  var p = $("preparing"); p.classList.add("show");
+  setTimeout(function(){ p.classList.remove("show"); if (then) then(); }, 450);
+}
+/* Amount in words (Indian system) — e.g. 288 → "Two Hundred Eighty Eight Rupees Only" */
+function amountInWords(n){
+  var ones = ["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven",
+    "Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+  var tens = ["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+  function two(x){ return x < 20 ? ones[x] : tens[Math.floor(x/10)] + (x % 10 ? " " + ones[x % 10] : ""); }
+  function three(x){ return (Math.floor(x/100) ? ones[Math.floor(x/100)] + " Hundred" + (x % 100 ? " " : "") : "") + two(x % 100); }
+  if (n === 0) return "Zero Rupees Only";
+  var parts = [];
+  if (n >= 10000000){ parts.push(three(Math.floor(n/10000000)) + " Crore"); n %= 10000000; }
+  if (n >= 100000){ parts.push(two(Math.floor(n/100000)) + " Lakh"); n %= 100000; }
+  if (n >= 1000){ parts.push(two(Math.floor(n/1000)) + " Thousand"); n %= 1000; }
+  if (n > 0) parts.push(three(n));
+  return parts.join(" ") + " Rupees Only";
+}
+/* Bill maths: subtotal + GST (split CGST/SGST) + round-off = grand total */
+function billMaths(lines, gstRate){
+  var subtotal = lines.reduce(function(s,l){ return s + l.price * l.qty; }, 0);
+  var half = gstRate / 2;
+  var cgst = Math.round(subtotal * half) / 100;
+  var sgst = Math.round(subtotal * half) / 100;
+  var grand = Math.round(subtotal + cgst + sgst);
+  var roundOff = Math.round((grand - (subtotal + cgst + sgst)) * 100) / 100;
+  return { subtotal:subtotal, cgst:cgst, sgst:sgst, halfRate:half,
+           roundOff:roundOff, grand:grand };
+}
+
+/* ================= 4. VIEWS ================= */
+function showView(name){
+  ["home","category","counter"].forEach(function(v){
+    $("view-" + v).classList.toggle("hidden", v !== name);
+  });
+  window.scrollTo({ top:0 });
+}
+function goHome(){ showView("home"); }
+function goCategories(){ showView("home");
+  setTimeout(function(){ $("categories").scrollIntoView({ behavior:"smooth" }); }, 30); }
+
+/* ================= 5. MENU RENDERING ================= */
+function renderCategories(){
+  $("cat-grid").innerHTML = CATEGORIES.map(function(c){
+    var items = menu.filter(function(i){ return i.cat === c.id && !i.soldOut; });
+    var from = items.length ? Math.min.apply(null, items.map(function(i){ return i.price; })) : null;
+    return '<button class="cat-card" data-cat="' + c.id + '">' +
+      '<span class="ic" aria-hidden="true">' + c.icon + '</span><b>' + esc(c.name) + '</b>' +
+      '<span>' + esc(c.blurb) + '</span>' +
+      (from !== null ? '<span class="from">From ' + money(from) + '</span>' : '') + '</button>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll(".cat-card"), function(card){
+    card.addEventListener("click", function(){ openCategory(card.getAttribute("data-cat")); });
+  });
+}
+function openCategory(catId){
+  var cat = CATEGORIES.filter(function(c){ return c.id === catId; })[0];
+  if (!cat) return;
+  preparing(function(){
+    $("cat-title").textContent = cat.icon + " " + cat.name;
+    $("cat-sub").textContent = cat.blurb + " Tap an item to choose quantity and table.";
+    renderItems(catId);
+    showView("category");
+  });
+}
+function qtyOptions(){
+  var h = '<option value="">Select quantity</option>';
+  for (var i = 1; i <= 20; i++) h += '<option value="' + i + '">' + i + '</option>';
+  return h;
+}
+function tableOptions(){
+  var h = '<option value="">Select table</option>';
+  for (var i = 1; i <= 10; i++) h += '<option value="Table ' + i + '">Table ' + i + '</option>';
+  return h;
+}
+function renderItems(catId){
+  var items = menu.filter(function(i){ return i.cat === catId; });
+  $("item-list").innerHTML = items.map(function(item){
+    var body = item.soldOut
+      ? '<div class="item-body"><p class="note">Sold out for now — please pick something else.</p></div>'
+      : '<div class="item-body">' +
+          '<div class="field-row">' +
+            '<label class="fl">Quantity<select class="qty-sel" aria-label="Quantity for ' + esc(item.name) + '">' + qtyOptions() + '</select></label>' +
+            '<label class="fl">Table<select class="table-sel" aria-label="Table for ' + esc(item.name) + '">' + tableOptions() + '</select></label>' +
+          '</div>' +
+          '<p class="err" role="alert"></p>' +
+          '<button class="btn btn-green add-btn" data-add="' + item.id + '">Add to cart · ' + money(item.price) + '</button>' +
+          '<p class="added-msg">Added to cart ✓</p>' +
+        '</div>';
+    return '<article class="item" data-item="' + item.id + '">' +
+      '<button class="item-head" data-toggle="' + item.id + '" aria-expanded="false">' +
+        '<span class="grow"><b>' + vegMark(item.veg) + esc(item.name) +
+        (item.soldOut ? ' <span class="soldout">Sold out</span>' : '') + '</b>' +
+        '<span class="ing">' + esc(item.ingredients) + '</span></span>' +
+        '<span class="price">' + money(item.price) + '</span><span class="chev">▾</span>' +
+      '</button>' + body + '</article>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-toggle]"), function(head){
+    head.addEventListener("click", function(){
+      var card = head.closest(".item"), wasOpen = card.classList.contains("open");
+      Array.prototype.forEach.call(document.querySelectorAll(".item.open"), function(o){
+        o.classList.remove("open");
+        o.querySelector(".item-head").setAttribute("aria-expanded","false");
+      });
+      if (!wasOpen) preparing(function(){
+        card.classList.add("open"); head.setAttribute("aria-expanded","true");
+      });
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-add]"), function(btn){
+    btn.addEventListener("click", function(){ addToCart(btn); });
+  });
+}
+
+/* ================= 6. CART =================
+   Every add is its own preparation line, so one cart can hold
+   items for different tables. Order in the array = kitchen order. */
+function addToCart(btn){
+  var card = btn.closest(".item");
+  var item = menu.filter(function(i){ return i.id === btn.getAttribute("data-add"); })[0];
+  var qty = card.querySelector(".qty-sel").value;
+  var table = card.querySelector(".table-sel").value;
+  var err = card.querySelector(".err"), added = card.querySelector(".added-msg");
+  added.classList.remove("show");
+  if (!qty || !table){
+    err.textContent = !qty && !table ? "Please select quantity and table."
+                    : !qty ? "Please select quantity." : "Please select table.";
+    err.classList.add("show"); return;
+  }
+  err.classList.remove("show");
+  cart.push({ itemId:item.id, name:item.name, price:item.price, qty:Number(qty), table:table });
+  save(LS.cart, cart);
+  card.querySelector(".qty-sel").value = "";       /* reset dropdowns after add */
+  card.querySelector(".table-sel").value = "";
+  added.classList.add("show");
+  renderCartPill();
+  toast(qty + " × " + item.name + " added (" + table + ")");
+}
+function cartUnits(){ return cart.reduce(function(s,l){ return s + l.qty; }, 0); }
+function cartTotal(){ return cart.reduce(function(s,l){ return s + l.price * l.qty; }, 0); }
+function renderCartPill(){ $("cart-count").textContent = cartUnits(); }
+function renderCart(){
+  var box = $("cart-lines");
+  if (!cart.length){
+    box.innerHTML = '<p class="empty">Your cart is empty.<br>Pick something tasty from the menu.</p>';
+  } else {
+    box.innerHTML = cart.map(function(l, idx){
+      return '<div class="cart-line"><span class="num">' + (idx + 1) + '</span>' +
+        '<span class="grow"><b>' + l.qty + ' × ' + esc(l.name) + '</b> — ' + money(l.price) +
+        ' each (' + esc(l.table) + ')<br>' +
+        '<span class="line-actions">' +
+          '<button class="chip" data-move="-1" data-idx="' + idx + '"' + (idx === 0 ? " disabled" : "") + '>↑ First</button>' +
+          '<button class="chip" data-move="1" data-idx="' + idx + '"' + (idx === cart.length - 1 ? " disabled" : "") + '>↓ Later</button>' +
+          '<button class="chip danger" data-remove="' + idx + '">Remove</button>' +
+        '</span></span>' +
+        '<span class="amt">' + money(l.price * l.qty) + '</span></div>';
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll("[data-move]"), function(b){
+      b.addEventListener("click", function(){
+        var i = Number(b.getAttribute("data-idx")), j = i + Number(b.getAttribute("data-move"));
+        var tmp = cart[i]; cart[i] = cart[j]; cart[j] = tmp;
+        save(LS.cart, cart); renderCart();
+      });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-remove]"), function(b){
+      b.addEventListener("click", function(){
+        cart.splice(Number(b.getAttribute("data-remove")), 1);
+        save(LS.cart, cart); renderCart(); renderCartPill();
+      });
+    });
+  }
+  $("cart-total").textContent = money(cartTotal());
+  $("checkout-btn").disabled = !cart.length;
+}
+function openCart(){ renderCart(); $("cart-overlay").classList.add("show"); }
+function closeCart(){ $("cart-overlay").classList.remove("show"); }
+
+/* ================= 7. BILLING ================= */
+function placeOrder(){
+  if (!cart.length) return;
+  counters.order += 1; counters.bill += 1;
+  var m = billMaths(cart, Number(settings.gstRate) || 0);
+  var order = {
+    id: "o" + Date.now(), orderNo: counters.order, billNo: counters.bill,
+    at: new Date().toISOString(), lines: JSON.parse(JSON.stringify(cart)),
+    subtotal: m.subtotal, cgst: m.cgst, sgst: m.sgst, halfRate: m.halfRate,
+    gstRate: Number(settings.gstRate) || 0, roundOff: m.roundOff, grand: m.grand,
+    status: "New", paymentMode: "Cash", paid: false
+  };
+  orders.unshift(order);
+  save(LS.orders, orders); save(LS.counters, counters);
+  cart = []; save(LS.cart, cart); renderCartPill(); closeCart();
+  openBill(order.id);
+  toast("Order #" + order.orderNo + " placed · Bill #" + order.billNo);
+}
+function fmtDateTime(iso){
+  var d = new Date(iso);
+  return d.toLocaleDateString("en-IN", { day:"2-digit", month:"short", year:"numeric" }) + ", " +
+         d.toLocaleTimeString("en-IN", { hour:"numeric", minute:"2-digit" });
+}
+function billHTML(o){
+  var rows = o.lines.map(function(l, i){
+    return '<tr><td>' + (i + 1) + '. ' + l.qty + ' × ' + esc(l.name) + ' (' + esc(l.table) + ')<br>' +
+      '<span class="muted">' + money2(l.price) + ' each</span></td>' +
+      '<td class="r">' + money2(l.price * l.qty) + '</td></tr>';
+  }).join("");
+  return '<h4>' + esc(settings.name) + '</h4>' +
+    '<p class="c muted" style="margin:2px 0">' + esc(settings.address) + '<br>Phone: ' + esc(settings.phone) +
+    (settings.gstin ? '<br>GSTIN: ' + esc(settings.gstin) : '') +
+    (settings.fssai ? '<br>FSSAI: ' + esc(settings.fssai) : '') + '</p><hr>' +
+    '<table><tr><td>Order #' + o.orderNo + ' · Bill #' + o.billNo + '</td>' +
+    '<td class="r">' + fmtDateTime(o.at) + '</td></tr></table><hr>' +
+    '<table>' + rows + '</table><hr>' +
+    '<table>' +
+    '<tr><td>Subtotal</td><td class="r">' + money2(o.subtotal) + '</td></tr>' +
+    '<tr><td>CGST (' + o.halfRate + '%)</td><td class="r">' + money2(o.cgst) + '</td></tr>' +
+    '<tr><td>SGST (' + o.halfRate + '%)</td><td class="r">' + money2(o.sgst) + '</td></tr>' +
+    '<tr><td>Round-off</td><td class="r">' + money2(o.roundOff) + '</td></tr>' +
+    '<tr class="grand"><td>Grand Total</td><td class="r">' + money(o.grand) + '</td></tr></table>' +
+    '<p style="margin:8px 0 0"><i>' + amountInWords(o.grand) + '</i></p>' +
+    '<p class="muted" style="margin:4px 0 0">Payment: ' + esc(o.paymentMode) +
+    (o.paid ? ' &nbsp;<span class="paid-badge">PAID ✓</span>' : ' · Not paid yet') + '</p>' +
+    '<p class="c muted" style="margin:10px 0 0">Thank you — visit again!</p>';
+}
+function kotHTML(o){
+  var rows = o.lines.map(function(l, i){
+    return '<tr><td><b>' + (i + 1) + '. ' + l.qty + ' × ' + esc(l.name) + '</b> (' + esc(l.table) + ')</td></tr>';
+  }).join("");
+  return '<h4>ORDER CARD (KOT)</h4><p class="c muted" style="margin:2px 0">' + esc(settings.name) + '</p><hr>' +
+    '<table><tr><td>Order #' + o.orderNo + '</td><td class="r">' + fmtDateTime(o.at) + '</td></tr></table><hr>' +
+    '<p style="margin:0 0 6px"><b>Preparation order:</b></p><table>' + rows + '</table>';
+}
+function currentOrder(){ return orders.filter(function(o){ return o.id === currentOrderId; })[0]; }
+function openBill(orderId){
+  currentOrderId = orderId;
+  var o = currentOrder(); if (!o) return;
+  $("bill-receipt").innerHTML = billHTML(o);
+  Array.prototype.forEach.call(document.querySelectorAll("#pay-row .chip"), function(chip){
+    chip.classList.toggle("sel", chip.getAttribute("data-pay") === o.paymentMode);
+  });
+  $("mark-paid-btn").disabled = o.paid;
+  $("mark-paid-btn").textContent = o.paid ? "Paid ✓" : "Mark Paid (" + o.paymentMode + ")";
+  $("bill-overlay").classList.add("show");
+}
+function closeBill(){ $("bill-overlay").classList.remove("show"); currentOrderId = null; renderCounter(); }
+function printDoc(html){
+  $("print-area").innerHTML = html;
+  window.print();
+}
+
+/* ================= 8. COUNTER ================= */
+var STATUSES = ["New","Preparing","Served","Billed","Paid"];
+function isToday(iso){
+  var d = new Date(iso), now = new Date();
+  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+}
+function renderCounter(){
+  var today = orders.filter(function(o){ return isToday(o.at); });
+  $("stat-sales").textContent = money(today.reduce(function(s,o){ return s + o.grand; }, 0));
+  $("stat-orders").textContent = today.length;
+  $("stat-paid").textContent = money(today.filter(function(o){ return o.paid; })
+    .reduce(function(s,o){ return s + o.grand; }, 0));
+  var q = ($("bill-search").value || "").trim().toLowerCase();
+  var list = orders.filter(function(o){
+    if (!q) return true;
+    return String(o.billNo).indexOf(q) !== -1 || String(o.orderNo).indexOf(q) !== -1 ||
+      o.lines.some(function(l){ return l.name.toLowerCase().indexOf(q) !== -1; });
+  });
+  $("orders-list").innerHTML = list.length ? list.map(function(o){
+    return '<article class="order-card"><div class="top">' +
+      '<b>Order #' + o.orderNo + ' · Bill #' + o.billNo + '</b>' +
+      '<span class="status">' + esc(o.status) + (o.paid ? " · Paid ✓" : "") + '</span></div>' +
+      '<p class="note" style="margin:4px 0">' + fmtDateTime(o.at) + ' · ' + esc(o.paymentMode) + '</p>' +
+      '<ul>' + o.lines.map(function(l){
+        return '<li>' + l.qty + ' × ' + esc(l.name) + ' (' + esc(l.table) + ') — ' + money(l.price * l.qty) + '</li>';
+      }).join("") + '</ul>' +
+      '<p style="margin:0 0 12px"><b>Total ' + money(o.grand) + '</b> ' +
+      '<span class="note">(incl. GST ' + money2(o.cgst + o.sgst) + ')</span></p>' +
+      '<div class="line-actions">' +
+        '<select data-status="' + o.id + '" aria-label="Status for order ' + o.orderNo + '">' +
+          STATUSES.map(function(s){
+            return '<option' + (s === o.status ? " selected" : "") + '>' + s + '</option>';
+          }).join("") + '</select>' +
+        '<button class="chip" data-open-bill="' + o.id + '">Open bill / KOT</button>' +
+        (o.paid ? '' : '<button class="chip" data-pay-order="' + o.id + '">Mark paid</button>') +
+      '</div></article>';
+  }).join("") : '<p class="empty">No orders yet. Place one from the menu and it will show up here.</p>';
+  Array.prototype.forEach.call(document.querySelectorAll("[data-status]"), function(sel){
+    sel.addEventListener("change", function(){
+      var o = orders.filter(function(x){ return x.id === sel.getAttribute("data-status"); })[0];
+      o.status = sel.value; if (sel.value === "Paid") o.paid = true;
+      save(LS.orders, orders); renderCounter();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-open-bill]"), function(b){
+    b.addEventListener("click", function(){ openBill(b.getAttribute("data-open-bill")); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pay-order]"), function(b){
+    b.addEventListener("click", function(){
+      var o = orders.filter(function(x){ return x.id === b.getAttribute("data-pay-order"); })[0];
+      o.paid = true; o.status = "Paid"; save(LS.orders, orders); renderCounter();
+      toast("Bill #" + o.billNo + " marked paid");
+    });
+  });
+}
+
+/* ================= 9. SETTINGS & MENU EDITOR ================= */
+function renderVisit(){
+  $("visit-address").textContent = settings.address;
+  $("visit-timings").textContent = settings.timings ? "Open: " + settings.timings : "";
+  var digits = String(settings.phone).replace(/\D/g, "");
+  var call = $("visit-call");
+  call.href = "tel:+91" + digits.slice(-10);
+  call.textContent = "Call us · " + settings.phone;
+}
+function fillSettings(){
+  $("set-name").value = settings.name; $("set-phone").value = settings.phone;
+  $("set-address").value = settings.address; $("set-timings").value = settings.timings;
+  $("set-gstin").value = settings.gstin; $("set-fssai").value = settings.fssai;
+  $("set-gst").value = settings.gstRate;
+}
+function renderMenuEditor(){
+  $("menu-editor").innerHTML = CATEGORIES.map(function(c){
+    return '<h3 style="margin:22px 0 12px">' + c.icon + ' ' + esc(c.name) + '</h3>' +
+      menu.filter(function(i){ return i.cat === c.id; }).map(function(item){
+        return '<div class="menu-edit" data-edit="' + item.id + '"><b>' + esc(item.name) + '</b>' +
+          '<div class="row">' +
+            '<label class="fl">Price ₹<input type="number" min="0" step="1" class="e-price" aria-label="Price for ' + esc(item.name) + '" value="' + item.price + '"></label>' +
+            '<label class="fl">Ingredients<input type="text" class="e-ing" aria-label="Ingredients for ' + esc(item.name) + '" value="' + esc(item.ingredients) + '"></label>' +
+          '</div><div class="row2">' +
+            '<label class="fl">Type<select class="e-veg" aria-label="Veg or non-veg for ' + esc(item.name) + '">' +
+              '<option value="veg"' + (item.veg ? " selected" : "") + '>Veg</option>' +
+              '<option value="nonveg"' + (!item.veg ? " selected" : "") + '>Non-veg</option></select></label>' +
+            '<label class="check-label"><input type="checkbox" class="e-sold" aria-label="Sold out: ' + esc(item.name) + '"' +
+              (item.soldOut ? " checked" : "") + '> Sold out</label>' +
+          '</div></div>';
+      }).join("");
+  }).join("");
+}
+
+/* ================= 10. PAGE WIRING ================= */
+$("year").textContent = new Date().getFullYear();
+$("brand-home").addEventListener("click", goHome);
+$("header-menu").addEventListener("click", goCategories);
+$("cta-explore").addEventListener("click", goCategories);
+$("cta-juices").addEventListener("click", function(){ openCategory("juices"); });
+$("back-home").addEventListener("click", goHome);
+$("back-cats").addEventListener("click", goCategories);
+$("counter-home").addEventListener("click", goHome);
+$("footer-counter").addEventListener("click", function(){
+  fillSettings(); renderMenuEditor(); renderCounter(); showView("counter");
+});
+$("cart-pill").addEventListener("click", openCart);
+$("cart-close").addEventListener("click", closeCart);
+$("cart-overlay").addEventListener("click", function(e){ if (e.target === this) closeCart(); });
+$("checkout-btn").addEventListener("click", placeOrder);
+$("bill-close").addEventListener("click", closeBill);
+$("bill-overlay").addEventListener("click", function(e){ if (e.target === this) closeBill(); });
+Array.prototype.forEach.call(document.querySelectorAll("#pay-row .chip"), function(chip){
+  chip.addEventListener("click", function(){
+    var o = currentOrder(); if (!o) return;
+    o.paymentMode = chip.getAttribute("data-pay");
+    save(LS.orders, orders); openBill(o.id);
+  });
+});
+$("mark-paid-btn").addEventListener("click", function(){
+  var o = currentOrder(); if (!o || o.paid) return;
+  o.paid = true; o.status = "Paid"; save(LS.orders, orders);
+  openBill(o.id); toast("Bill #" + o.billNo + " marked paid (" + o.paymentMode + ")");
+});
+$("print-bill-btn").addEventListener("click", function(){
+  var o = currentOrder(); if (o) printDoc(billHTML(o));
+});
+$("print-kot-btn").addEventListener("click", function(){
+  var o = currentOrder(); if (o) printDoc(kotHTML(o));
+});
+$("bill-search").addEventListener("input", renderCounter);
+$("save-settings").addEventListener("click", function(){
+  settings.name = $("set-name").value.trim() || DEFAULT_SETTINGS.name;
+  settings.phone = $("set-phone").value.trim();
+  settings.address = $("set-address").value.trim();
+  settings.timings = $("set-timings").value.trim();
+  settings.gstin = $("set-gstin").value.trim();
+  settings.fssai = $("set-fssai").value.trim();
+  settings.gstRate = Math.min(28, Math.max(0, Number($("set-gst").value) || 0));
+  save(LS.settings, settings); renderVisit();
+  $("settings-saved").classList.add("show");
+  setTimeout(function(){ $("settings-saved").classList.remove("show"); }, 2200);
+});
+$("save-menu").addEventListener("click", function(){
+  Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"), function(row){
+    var item = menu.filter(function(i){ return i.id === row.getAttribute("data-edit"); })[0];
+    item.price = Math.max(0, Number(row.querySelector(".e-price").value) || 0);
+    item.ingredients = row.querySelector(".e-ing").value.trim();
+    item.veg = row.querySelector(".e-veg").value === "veg";
+    item.soldOut = row.querySelector(".e-sold").checked;
+  });
+  save(LS.menu, menu); renderCategories();
+  $("menu-saved").classList.add("show");
+  setTimeout(function(){ $("menu-saved").classList.remove("show"); }, 2200);
+  toast("Menu saved");
+});
+$("reset-menu").addEventListener("click", function(){
+  menu = JSON.parse(JSON.stringify(DEFAULT_MENU));
+  save(LS.menu, menu); renderMenuEditor(); renderCategories();
+  toast("Menu reset to defaults");
+});
+/* Download a copy of this very file — the whole website + code in one .html */
+$("footer-download").addEventListener("click", function(){
+  var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+  var blob = new Blob([html], { type:"text/html" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "index.html";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+  toast("Downloading index.html — host it anywhere");
+});
+document.addEventListener("keydown", function(e){
+  if (e.key === "Escape"){ closeCart(); if (currentOrderId) closeBill(); }
+});
+
+/* First render */
+renderCategories(); renderVisit(); renderCartPill();
 </script>
-<script>(()=>{const s=document.createElement('style');s.textContent='#wc-intro{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:radial-gradient(circle,#693119,#21120d 72%);color:white;transition:opacity .8s ease}#wc-intro>div{text-align:center;animation:intro-pop .9s cubic-bezier(.2,.8,.2,1) both}#wc-intro img{width:clamp(140px,32vw,230px);height:clamp(140px,32vw,230px);object-fit:cover;border:5px solid #f8b94f;border-radius:50%;box-shadow:0 0 55px #f15a2480;animation:intro-glow 1.5s ease-in-out infinite alternate}#wc-intro h1{font:900 clamp(38px,9vw,68px) Arial;color:#f15a24;letter-spacing:.08em;margin:22px 0 8px}#wc-intro p{font:800 12px Arial;letter-spacing:.32em;color:#ffe5d0;margin:0}@keyframes intro-pop{from{opacity:0;transform:scale(.45) rotate(-12deg)}to{opacity:1;transform:scale(1) rotate(0)}}@keyframes intro-glow{to{box-shadow:0 0 75px #ff6b2b}}@media(prefers-reduced-motion:reduce){#wc-intro,#wc-intro *{animation:none!important;transition:none!important}}';document.head.append(s);const x=document.createElement('div');x.id='wc-intro';x.innerHTML='<div><img src="wrap-cane-logo.jpg" alt="Wrap Cane logo"><h1>WRAP CANE</h1><p>AUTHENTIC STYLE</p></div>';document.body.append(x);setTimeout(()=>{x.style.opacity='0';setTimeout(()=>x.remove(),850)},2600)})();</script>
-<script>(()=>{const f=document.getElementById('foodList');if(!f)return;const s=document.createElement('style');s.textContent='.order-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}.order-choice{display:grid;gap:6px;font-size:13px;font-weight:700}.order-choice select{padding:10px;border:1px solid #e7d5c1;border-radius:10px;background:#fffaf3;font:inherit}@media(max-width:480px){.order-choices{grid-template-columns:1fr}}';document.head.append(s);function add(c){if(c.dataset.choices)return;const a=c.querySelector('.order-button');if(!a)return;c.dataset.choices='1';const row=document.createElement('div');row.className='order-choices';function make(label,max,prefix){const l=document.createElement('label');l.className='order-choice';l.append(document.createTextNode(label));const x=document.createElement('select');x.setAttribute('aria-label',label);if(!prefix){const o=document.createElement('option');o.value='';o.textContent='Choose table';x.append(o)}for(let n=1;n<=max;n++){const o=document.createElement('option');o.value=String(n);o.textContent=(prefix||'')+n;x.append(o)}l.append(x);return [l,x]}const [ql,q]=make('Quantity',20,''),[tl,t]=make('Table number',10,'Table ');row.append(ql,tl);a.before(row);function update(){a.href='https://wa.me/916364459088?text='+encodeURIComponent('Hello Wrap Cane! I would like '+q.value+' x '+c.querySelector('.food-name').textContent+' ('+c.querySelector('.food-price').textContent+' each) for Table '+t.value+'. Please confirm availability.')}q.addEventListener('change',update);t.addEventListener('change',update);a.addEventListener('click',e=>{if(!t.value){e.preventDefault();e.stopImmediatePropagation();alert('Please select table 1–10.');return}update()},true)}new MutationObserver(()=>f.querySelectorAll('.food-card').forEach(add)).observe(f,{childList:true})})();</script>
-<script>(()=>{const list=document.getElementById('foodList');if(!list)return;const key='wrapCaneOrderCart';let cart=[];try{cart=JSON.parse(localStorage.getItem(key)||'[]')}catch{}const shared=new URLSearchParams(location.search).get('order');if(shared){try{const entries=JSON.parse(shared).filter(x=>x&&typeof x.name==='string'&&Number.isFinite(+x.qty)&&Number.isFinite(+x.price)).slice(0,30);if(entries.length){document.querySelectorAll('header,main,footer').forEach(n=>n.hidden=true);const page=document.createElement('main');page.className='wc-shared-order';page.innerHTML='<article><div class="wc-share-brand">WRAP CANE <span>AUTHENTIC STYLE</span></div><p class="wc-share-kicker">CUSTOMER ORDER</p><h1>Order details</h1><p class="wc-share-intro">Prepare the items in the listed order.</p><ol class="wc-share-items"></ol><p class="wc-share-total"></p><section class="wc-share-confirm"><h2>Send order confirmation</h2><label>Customer WhatsApp number<input class="wc-share-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit number or +91…"></label><button type="button" class="wc-share-confirm-button">Prepare confirmation in WhatsApp</button><p class="wc-share-status" role="status">WhatsApp will open a draft. Review it and tap Send.</p></section><a class="wc-share-back" href="'+location.origin+location.pathname+'#home">Open Wrap Cane website</a></article>';const style=document.createElement('style');style.textContent='.wc-shared-order{min-height:100vh;background:#fff5e7;padding:32px 16px;display:grid;place-items:center;font-family:Arial,system-ui,sans-serif;color:#27170f}.wc-shared-order article{width:min(620px,100%);background:#fff;border:1px solid #efdfca;border-radius:24px;padding:clamp(22px,5vw,38px);box-shadow:0 16px 50px #54280a16}.wc-share-brand{font-weight:900;letter-spacing:.12em;color:#c84a20}.wc-share-brand span{display:block;font-size:10px;color:#806b5a;letter-spacing:.22em;margin-top:5px}.wc-share-kicker{font-size:12px;font-weight:900;letter-spacing:.18em;color:#a54b26;margin:28px 0 5px}.wc-shared-order h1{font-size:clamp(32px,7vw,48px);margin:0}.wc-share-intro{color:#806b5a}.wc-share-items{padding-left:26px}.wc-share-items li{padding:14px 0;border-bottom:1px solid #efdfca;line-height:1.55}.wc-share-total{font-size:22px;font-weight:900}.wc-share-back{display:inline-block;background:#178b53;color:white;text-decoration:none;font-weight:900;padding:13px 18px;border-radius:999px}.wc-share-confirm{margin-top:25px;padding-top:20px;border-top:1px solid #efdfca}.wc-share-confirm h2{font-size:20px;margin:0 0 14px}.wc-share-confirm label{display:grid;gap:8px;font-size:14px;font-weight:800}.wc-share-confirm input{width:100%;padding:12px;border:1px solid #d9c7b4;border-radius:10px;font:inherit}.wc-share-confirm button{margin-top:12px;border:0;border-radius:999px;padding:13px 17px;background:#178b53;color:white;font-weight:900;cursor:pointer}.wc-share-status{font-size:13px;color:#806b5a;min-height:18px}';document.head.append(style);const items=page.querySelector('.wc-share-items');let total=0;entries.forEach((x,i)=>{const qty=Math.max(1,Math.min(99,Math.floor(+x.qty)));const price=Math.max(0,Math.floor(+x.price));total+=qty*price;const li=document.createElement('li');li.textContent=(i+1)+'. '+qty+' × '+x.name+' — ₹'+price+' each (Table '+String(x.table||'—')+') · ₹'+(qty*price);items.append(li)});page.querySelector('.wc-share-total').textContent='Total: ₹'+total;const phoneField=page.querySelector('.wc-share-phone'),status=page.querySelector('.wc-share-status');page.querySelector('.wc-share-confirm-button').addEventListener('click',()=>{let digits=phoneField.value.replace(/\D/g,'');if(digits.length===11&&digits[0]==='0')digits=digits.slice(1);if(digits.length===10)digits='91'+digits;if(digits.length<8||digits.length>15){status.textContent='Enter a valid WhatsApp number, including country code if needed.';phoneField.focus();return}const lines=entries.map((x,i)=>(i+1)+'. '+Math.max(1,Math.floor(+x.qty))+' × '+x.name+' — ₹'+Math.floor(+x.price)+' each (Table '+String(x.table||'—')+')');const message='Hello! Your Wrap Cane order is confirmed.\n\n'+lines.join('\n')+'\n\nTotal: ₹'+total+'\nThank you for ordering with us!';window.open('https://wa.me/'+digits+'?text='+encodeURIComponent(message),'_blank','noopener');status.textContent='WhatsApp opened with your confirmation draft. Tap Send there to message the customer.'});document.body.append(page);return}}catch{}}const style=document.createElement('style');style.textContent='.wc-cart-fab{position:fixed;right:18px;bottom:18px;z-index:60;border:0;border-radius:999px;padding:14px 20px;background:#178b53;color:#fff;font-weight:900;box-shadow:0 8px 24px #0004;cursor:pointer}.wc-cart-shade{position:fixed;inset:0;z-index:80;background:#1d100ecb;display:grid;place-items:center;padding:14px}.wc-cart-shade[hidden]{display:none!important}.wc-cart-sheet{width:min(560px,100%);max-height:88vh;overflow:auto;background:#fff8ef;color:#27170f;border-radius:22px;padding:22px;box-shadow:0 20px 60px #0008}.wc-cart-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.wc-cart-head h2{margin:0}.wc-cart-close,.wc-cart-move,.wc-cart-remove{border:0;border-radius:9px;padding:8px 11px;cursor:pointer;font-weight:800}.wc-cart-close{background:#382319;color:#fff}.wc-cart-list{padding-left:25px}.wc-cart-list li{padding:12px 0;border-bottom:1px solid #ead9c6}.wc-cart-controls{display:flex;gap:6px;margin-top:7px}.wc-cart-total{font-size:18px;font-weight:900}.wc-cart-send{display:inline-flex;margin-top:12px;padding:13px 18px;background:#178b53;color:#fff;border-radius:999px;text-decoration:none;font-weight:900}.wc-cart-send[aria-disabled=true]{opacity:.45;pointer-events:none}.wc-cart-note,.wc-cart-feedback{font-size:13px;color:#806b5a}.wc-cart-feedback{display:block;min-height:18px;margin:9px 0}.wc-add-button{background:#178b53!important}.order-choices select{min-height:42px}';document.head.append(style);const fab=document.createElement('button');fab.className='wc-cart-fab';fab.type='button';fab.setAttribute('aria-label','Open order cart');const shade=document.createElement('div');shade.className='wc-cart-shade';shade.hidden=true;const sheet=document.createElement('section');sheet.className='wc-cart-sheet';sheet.innerHTML='<div class="wc-cart-head"><h2>Your order cart</h2><button type="button" class="wc-cart-close">Close</button></div><p>Choose the order to prepare first, second, and next using the arrows.</p><ol class="wc-cart-list"></ol><p class="wc-cart-empty">Your cart is empty. Add food from the menu.</p><p class="wc-cart-total"></p><a class="wc-cart-send" target="_blank" rel="noopener">Send order on WhatsApp</a><p class="wc-cart-note">WhatsApp opens a draft to Wrap Cane. Tap Send to place the order; we can reply in that same chat.</p></section>';shade.append(sheet);document.body.append(fab,shade);const cartList=sheet.querySelector('.wc-cart-list'),empty=sheet.querySelector('.wc-cart-empty'),totalEl=sheet.querySelector('.wc-cart-total'),send=sheet.querySelector('.wc-cart-send');function save(){localStorage.setItem(key,JSON.stringify(cart));render()}function render(){fab.textContent='🛒 Cart ('+cart.reduce((n,x)=>n+x.qty,0)+')';cartList.innerHTML='';empty.hidden=cart.length>0;let total=0;cart.forEach((item,i)=>{total+=item.price*item.qty;const li=document.createElement('li');const text=document.createElement('span');text.textContent=(i+1)+'. '+item.qty+' × '+item.name+' — ₹'+item.price+' each; Table '+item.table+' (₹'+item.price*item.qty+')';const controls=document.createElement('div');controls.className='wc-cart-controls';function action(label,fn,disabled){const b=document.createElement('button');b.type='button';b.className='wc-cart-move';b.textContent=label;b.disabled=!!disabled;b.addEventListener('click',fn);return b}controls.append(action('↑ First / up',()=>{if(i){[cart[i-1],cart[i]]=[cart[i],cart[i-1]];save()}},i===0),action('↓ Later / down',()=>{if(i<cart.length-1){[cart[i+1],cart[i]]=[cart[i],cart[i+1]];save()}},i===cart.length-1),action('Remove',()=>{cart.splice(i,1);save()}));li.append(text,controls);cartList.append(li)});totalEl.textContent=cart.length?'Total: ₹'+total:'';send.setAttribute('aria-disabled',String(!cart.length));if(cart.length){const lines=cart.map((x,i)=>(i+1)+'. '+x.qty+' × '+x.name+' — ₹'+x.price+' each = ₹'+(x.price*x.qty)+' (Table '+x.table+')');const orderUrl=new URL(location.pathname,location.origin);orderUrl.searchParams.set('order',JSON.stringify(cart));const msg='Hello Wrap Cane! I would like to place this order.\n\nPlease prepare in this order:\n'+lines.join('\n')+'\n\nTotal: ₹'+total+'\nPlease confirm availability and reply in this WhatsApp chat when the order is ready.\n\nView order details on the Wrap Cane website: '+orderUrl.href;send.href='https://wa.me/916364459088?text='+encodeURIComponent(msg)}else send.removeAttribute('href')}fab.addEventListener('click',()=>{shade.hidden=false});sheet.querySelector('.wc-cart-close').addEventListener('click',()=>shade.hidden=true);shade.addEventListener('click',e=>{if(e.target===shade)shade.hidden=true});function setup(card){if(card.dataset.cartReady)return;const order=card.querySelector('.order-button');const choices=card.querySelector('.order-choices');if(!order||!choices)return;const q=choices.querySelector('select[aria-label="Quantity"]'),table=choices.querySelector('select[aria-label="Table number"]');if(!q||!table)return;card.dataset.cartReady='1';const note=card.querySelector('.order-note');if(note)note.remove();if(q.options[0]&&q.options[0].value==='')q.options[0].textContent='Choose quantity';q.value='';const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Choose table';placeholder.selected=true;table.insertBefore(placeholder,table.firstChild);table.value='';const feedback=document.createElement('span');feedback.className='wc-cart-feedback';feedback.setAttribute('aria-live','polite');const add=document.createElement('button');add.type='button';add.className='order-button wc-add-button';add.textContent='Add to cart';add.addEventListener('click',()=>{if(!q.value||!table.value){feedback.textContent='Choose a quantity and table number first.';return}const name=card.querySelector('.food-name').textContent;const price=Number((card.querySelector('.food-price').textContent||'').replace(/[^0-9]/g,''));cart.push({name,price,qty:Number(q.value),table:table.value.replace('Table ','')});feedback.textContent=name+' added. Open your cart to set the preparation order.';q.value='';table.value='';save()});order.replaceWith(add);add.after(feedback)}new MutationObserver(()=>list.querySelectorAll('.food-card').forEach(setup)).observe(list,{childList:true});list.querySelectorAll('.food-card').forEach(setup);render()})();</script>
-</body></html>
+</body>
+</html>
