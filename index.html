@@ -343,6 +343,12 @@ footer{border-top:1px solid var(--line);padding:24px 0 110px;color:var(--muted);
       <div class="stat"><small>Orders today</small><b id="stat-orders">0</b></div>
       <div class="stat"><small>Paid today</small><b id="stat-paid">₹0</b></div>
     </div>
+    <div class="cta-row" style="margin:14px 0 6px">
+      <button class="btn btn-orange" id="export-today">Download today's sales (CSV)</button>
+      <button class="btn btn-ghost" id="export-all">Download all bills backup (CSV)</button>
+    </div>
+    <p class="note" style="margin:0 0 14px">Bills are saved in this browser only — download a backup at closing time.
+      Take every order on this counter device: an order placed on a customer's own phone stays on that phone and will not appear here.</p>
     <input class="search" id="bill-search" type="search" placeholder="Search by bill no., order no. or item…"
       aria-label="Search bills">
     <div id="orders-list"></div>
@@ -849,6 +855,58 @@ function renderCounter(){
   });
 }
 
+/* Sales backup export: bills live in this browser's localStorage, so
+   the owner downloads a CSV at closing time as the permanent record
+   (also handy for GST filing). buildSalesCSV is pure and testable. */
+function csvCell(v){
+  var t = String(v == null ? "" : v);
+  return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+}
+function buildSalesCSV(list){
+  var head = ["Date","Time","Order No","Bill No","Tables","Items","Qty",
+    "Subtotal (incl GST)","Taxable value","CGST","SGST","Round-off",
+    "Grand total","Payment mode","Paid","Status"];
+  var rows = [head.join(",")];
+  var sums = { subtotal:0, taxable:0, cgst:0, sgst:0, roundOff:0, grand:0, qty:0 };
+  list.slice().reverse().forEach(function(o){ /* oldest first */
+    var d = new Date(o.at);
+    var tables = o.lines.map(function(l){ return l.table; })
+      .filter(function(t,i,a){ return a.indexOf(t) === i; }).join(" / ");
+    var items = o.lines.map(function(l){
+      return l.qty + " x " + l.name + " (" + l.table + ") @ " + l.price;
+    }).join("; ");
+    var qty = o.lines.reduce(function(n,l){ return n + l.qty; }, 0);
+    sums.subtotal += o.subtotal; sums.taxable += o.taxable;
+    sums.cgst += o.cgst; sums.sgst += o.sgst;
+    sums.roundOff += o.roundOff; sums.grand += o.grand; sums.qty += qty;
+    rows.push([
+      d.toLocaleDateString("en-IN"), d.toLocaleTimeString("en-IN", { hour:"numeric", minute:"2-digit" }),
+      o.orderNo, o.billNo, tables, items, qty,
+      o.subtotal.toFixed(2), (o.taxable == null ? "" : o.taxable.toFixed(2)),
+      o.cgst.toFixed(2), o.sgst.toFixed(2), o.roundOff.toFixed(2), o.grand.toFixed(2),
+      o.paymentMode, o.paid ? "Yes" : "No", o.status
+    ].map(csvCell).join(","));
+  });
+  rows.push(["","","","TOTAL (" + list.length + " bills)","","", sums.qty,
+    sums.subtotal.toFixed(2), sums.taxable.toFixed(2), sums.cgst.toFixed(2),
+    sums.sgst.toFixed(2), sums.roundOff.toFixed(2), sums.grand.toFixed(2),
+    "","",""].map(csvCell).join(","));
+  return rows.join("\n");
+}
+function downloadSalesCSV(list, label){
+  if (!list.length){ toast("No orders to download yet"); return; }
+  var now = new Date();
+  var stamp = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") +
+              "-" + String(now.getDate()).padStart(2, "0");
+  var blob = new Blob(["\ufeff" + buildSalesCSV(list)], { type: "text/csv;charset=utf-8" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "wrap-cane-" + label + "-" + stamp + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+  toast("Sales backup downloaded (" + list.length + " bills)");
+}
+
 /* ================= 9. SETTINGS & MENU EDITOR ================= */
 function renderVisit(){
   $("visit-address").textContent = settings.address;
@@ -920,6 +978,12 @@ $("print-kot-btn").addEventListener("click", function(){
   var o = currentOrder(); if (o) printDoc(kotHTML(o));
 });
 $("bill-search").addEventListener("input", renderCounter);
+$("export-today").addEventListener("click", function(){
+  downloadSalesCSV(orders.filter(function(o){ return isToday(o.at); }), "sales-today");
+});
+$("export-all").addEventListener("click", function(){
+  downloadSalesCSV(orders, "all-bills");
+});
 $("save-settings").addEventListener("click", function(){
   settings.name = $("set-name").value.trim() || DEFAULT_SETTINGS.name;
   settings.phone = $("set-phone").value.trim();
