@@ -17,6 +17,8 @@
   • To change menu prices / ingredients, edit DEFAULT_MENU at
     the top of the script section near the bottom of this file,
     or use Counter → Settings inside the page.
+  • Menu prices already include GST — customers pay exactly the
+    menu price, and the bill shows the CGST/SGST included in it.
   • Cart, orders, bills and settings are saved in the browser
     (localStorage) on the device that opens the page.
   ============================================================
@@ -355,7 +357,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 110px;color:var(--muted);
         <label class="fl">Timings<input id="set-timings" aria-label="Timings" type="text" placeholder="e.g. 11 AM – 10 PM"></label>
         <label class="fl">GSTIN<input id="set-gstin" aria-label="GSTIN" type="text" placeholder="To be added"></label>
         <label class="fl">FSSAI<input id="set-fssai" aria-label="FSSAI" type="text" placeholder="To be added"></label>
-        <label class="fl">GST rate % (total)<input id="set-gst" aria-label="GST rate percent" type="number" min="0" max="28" step="0.5"></label>
+        <label class="fl">GST rate % included in prices (total)<input id="set-gst" aria-label="GST rate percent included in prices" type="number" min="0" max="28" step="0.5"></label>
       </div>
       <button class="btn btn-orange" id="save-settings">Save shop details</button>
       <p class="saved-msg" id="settings-saved">Saved ✓</p>
@@ -395,9 +397,9 @@ footer{border-top:1px solid var(--line);padding:24px 0 110px;color:var(--muted);
     <p class="note">Items are numbered in preparation order — use ↑ First / ↓ Later to change
       which item the kitchen makes first.</p>
     <div id="cart-lines"></div>
-    <div class="total-row"><span>Total</span><span id="cart-total">₹0</span></div>
+    <div class="total-row"><span>Total (incl. GST)</span><span id="cart-total">₹0</span></div>
     <button class="btn btn-green" id="checkout-btn">Place Order &amp; Generate Bill</button>
-    <p class="note" style="text-align:center;margin-top:10px">GST is added on the bill. Pay at the counter.</p>
+    <p class="note" style="text-align:center;margin-top:10px">Prices include GST — you pay exactly the menu price. Pay at the counter.</p>
   </div>
 </div>
 
@@ -489,7 +491,7 @@ var DEFAULT_SETTINGS = {
   address:"Wrap Cane, Maddur, Mandya, Karnataka 571428",
   phone:"6364459088",
   timings:"", gstin:"", fssai:"",
-  gstRate:5            /* total GST % — split half CGST, half SGST */
+  gstRate:5            /* total GST % INCLUDED in menu prices — split half CGST, half SGST */
 };
 
 /* ================= 2. STORAGE (browser localStorage) ================= */
@@ -544,15 +546,21 @@ function amountInWords(n){
   if (n > 0) parts.push(three(n));
   return parts.join(" ") + " Rupees Only";
 }
-/* Bill maths: subtotal + GST (split CGST/SGST) + round-off = grand total */
+/* Bill maths — menu prices already INCLUDE GST, so the customer pays
+   exactly the menu-price sum. The GST inside that total is worked out
+   backwards for the bill: taxable = total / (1 + rate), CGST and SGST
+   are half the rate each on the taxable value, and round-off is the
+   paise left over so the bill adds up exactly.
+   Example at 5%: ₹274 total → taxable ₹260.95, CGST ₹6.52,
+   SGST ₹6.52, round-off ₹0.01, grand total ₹274.00. */
 function billMaths(lines, gstRate){
-  var subtotal = lines.reduce(function(s,l){ return s + l.price * l.qty; }, 0);
+  var grand = Math.round(lines.reduce(function(s,l){ return s + l.price * l.qty; }, 0) * 100) / 100;
   var half = gstRate / 2;
-  var cgst = Math.round(subtotal * half) / 100;
-  var sgst = Math.round(subtotal * half) / 100;
-  var grand = Math.round(subtotal + cgst + sgst);
-  var roundOff = Math.round((grand - (subtotal + cgst + sgst)) * 100) / 100;
-  return { subtotal:subtotal, cgst:cgst, sgst:sgst, halfRate:half,
+  var taxable = Math.round(grand / (1 + gstRate / 100) * 100) / 100;
+  var cgst = Math.round(taxable * half) / 100;
+  var sgst = Math.round(taxable * half) / 100;
+  var roundOff = Math.round((grand - (taxable + cgst + sgst)) * 100) / 100;
+  return { subtotal:grand, taxable:taxable, cgst:cgst, sgst:sgst, halfRate:half,
            roundOff:roundOff, grand:grand };
 }
 
@@ -711,8 +719,8 @@ function placeOrder(){
   var order = {
     id: "o" + Date.now(), orderNo: counters.order, billNo: counters.bill,
     at: new Date().toISOString(), lines: JSON.parse(JSON.stringify(cart)),
-    subtotal: m.subtotal, cgst: m.cgst, sgst: m.sgst, halfRate: m.halfRate,
-    gstRate: Number(settings.gstRate) || 0, roundOff: m.roundOff, grand: m.grand,
+    subtotal: m.subtotal, taxable: m.taxable, cgst: m.cgst, sgst: m.sgst, halfRate: m.halfRate,
+    gstRate: Number(settings.gstRate) || 0, gstIncluded: true, roundOff: m.roundOff, grand: m.grand,
     status: "New", paymentMode: "Cash", paid: false
   };
   orders.unshift(order);
@@ -732,6 +740,18 @@ function billHTML(o){
       '<span class="muted">' + money2(l.price) + ' each</span></td>' +
       '<td class="r">' + money2(l.price * l.qty) + '</td></tr>';
   }).join("");
+  /* New bills: GST is included in the menu prices. Bills saved before
+     this change keep their originally billed amounts and layout. */
+  var totals = o.gstIncluded
+    ? '<tr><td>Subtotal (incl. GST)</td><td class="r">' + money2(o.subtotal) + '</td></tr>' +
+      '<tr><td>Taxable value</td><td class="r">' + money2(o.taxable) + '</td></tr>' +
+      '<tr><td>CGST (' + o.halfRate + '%) — included</td><td class="r">' + money2(o.cgst) + '</td></tr>' +
+      '<tr><td>SGST (' + o.halfRate + '%) — included</td><td class="r">' + money2(o.sgst) + '</td></tr>' +
+      (o.roundOff ? '<tr><td>Round-off</td><td class="r">' + money2(o.roundOff) + '</td></tr>' : '')
+    : '<tr><td>Subtotal</td><td class="r">' + money2(o.subtotal) + '</td></tr>' +
+      '<tr><td>CGST (' + o.halfRate + '%)</td><td class="r">' + money2(o.cgst) + '</td></tr>' +
+      '<tr><td>SGST (' + o.halfRate + '%)</td><td class="r">' + money2(o.sgst) + '</td></tr>' +
+      '<tr><td>Round-off</td><td class="r">' + money2(o.roundOff) + '</td></tr>';
   return '<h4>' + esc(settings.name) + '</h4>' +
     '<p class="c muted" style="margin:2px 0">' + esc(settings.address) + '<br>Phone: ' + esc(settings.phone) +
     (settings.gstin ? '<br>GSTIN: ' + esc(settings.gstin) : '') +
@@ -739,13 +759,10 @@ function billHTML(o){
     '<table><tr><td>Order #' + o.orderNo + ' · Bill #' + o.billNo + '</td>' +
     '<td class="r">' + fmtDateTime(o.at) + '</td></tr></table><hr>' +
     '<table>' + rows + '</table><hr>' +
-    '<table>' +
-    '<tr><td>Subtotal</td><td class="r">' + money2(o.subtotal) + '</td></tr>' +
-    '<tr><td>CGST (' + o.halfRate + '%)</td><td class="r">' + money2(o.cgst) + '</td></tr>' +
-    '<tr><td>SGST (' + o.halfRate + '%)</td><td class="r">' + money2(o.sgst) + '</td></tr>' +
-    '<tr><td>Round-off</td><td class="r">' + money2(o.roundOff) + '</td></tr>' +
-    '<tr class="grand"><td>Grand Total</td><td class="r">' + money(o.grand) + '</td></tr></table>' +
+    '<table>' + totals +
+    '<tr class="grand"><td>Grand Total</td><td class="r">' + money2(o.grand) + '</td></tr></table>' +
     '<p style="margin:8px 0 0"><i>' + amountInWords(o.grand) + '</i></p>' +
+    (o.gstIncluded ? '<p class="muted" style="margin:4px 0 0">Prices include GST</p>' : '') +
     '<p class="muted" style="margin:4px 0 0">Payment: ' + esc(o.paymentMode) +
     (o.paid ? ' &nbsp;<span class="paid-badge">PAID ✓</span>' : ' · Not paid yet') + '</p>' +
     '<p class="c muted" style="margin:10px 0 0">Thank you — visit again!</p>';
@@ -803,7 +820,7 @@ function renderCounter(){
         return '<li>' + l.qty + ' × ' + esc(l.name) + ' (' + esc(l.table) + ') — ' + money(l.price * l.qty) + '</li>';
       }).join("") + '</ul>' +
       '<p style="margin:0 0 12px"><b>Total ' + money(o.grand) + '</b> ' +
-      '<span class="note">(incl. GST ' + money2(o.cgst + o.sgst) + ')</span></p>' +
+      '<span class="note">(' + (o.gstIncluded ? 'GST included ' : 'GST ') + money2(o.cgst + o.sgst) + ')</span></p>' +
       '<div class="line-actions">' +
         '<select data-status="' + o.id + '" aria-label="Status for order ' + o.orderNo + '">' +
           STATUSES.map(function(s){
