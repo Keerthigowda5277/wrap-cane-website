@@ -207,6 +207,27 @@ footer{border-top:1px solid var(--line);padding:24px 0 110px;color:var(--muted);
 .saved-msg{color:#8fe6b2;font-weight:700;display:none;margin-top:12px}
 .saved-msg.show{display:block}
 
+/* Daily Sales Report (Counter) */
+.report-nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 16px}
+.report-nav input[type="date"]{background:var(--cocoa2);color:var(--cream);border:1px solid var(--line);
+  border-radius:999px;padding:9px 14px;min-height:40px;font-size:14px;color-scheme:dark}
+.report-day-label{font-size:20px;font-weight:850;margin:4px 0 12px}
+.report-table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0 18px}
+.report-table th,.report-table td{padding:8px 6px;border-bottom:1px solid var(--line);
+  text-align:left;vertical-align:top}
+.report-table th{color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.report-table .r{text-align:right;white-space:nowrap}
+.report-table td:first-child{word-break:break-word}
+.report-table tr.total td{font-weight:850;color:var(--gold);border-top:2px solid var(--line);border-bottom:0}
+.report-h{margin:20px 0 4px;font-size:19px}
+.table-chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.history-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;width:100%;
+  text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:12px 14px;margin-bottom:8px;color:var(--cream);font-size:14px;line-height:1.5}
+.history-row:hover{border-color:var(--orange)}
+.history-row.sel{border-color:var(--gold)}
+.history-row .h-amt{color:var(--gold);font-weight:800;white-space:nowrap}
+
 /* ===================== 9. PREPARING OVERLAY & TOAST ===================== */
 .preparing{position:fixed;inset:0;z-index:90;background:rgba(20,9,3,.88);display:none;
   flex-direction:column;align-items:center;justify-content:center;gap:16px}
@@ -352,6 +373,25 @@ footer{border-top:1px solid var(--line);padding:24px 0 110px;color:var(--muted);
     <input class="search" id="bill-search" type="search" placeholder="Search by bill no., order no. or item…"
       aria-label="Search bills">
     <div id="orders-list"></div>
+
+    <section class="block" id="daily-report" style="padding-top:10px">
+      <h2>Daily Sales Report</h2>
+      <p class="sub">See any day's sale — total billed, items sold and money collected.</p>
+      <div class="report-nav">
+        <button class="chip" id="report-prev" aria-label="Previous day">← Prev</button>
+        <input type="date" id="report-date" aria-label="Report date">
+        <button class="chip" id="report-next" aria-label="Next day">Next →</button>
+        <button class="chip" id="report-today">Today</button>
+      </div>
+      <div id="report-body"></div>
+      <div class="cta-row" style="margin-top:14px">
+        <button class="btn btn-orange" id="report-download">Download report (CSV)</button>
+      </div>
+      <p class="note" style="margin-top:10px">Quantities count every bill made on this day. Collected = bills marked paid.</p>
+      <h3 class="report-h">Recent selling days</h3>
+      <p class="note" style="margin:0 0 10px">Tap a day to see its full report. Days with no bills are not shown.</p>
+      <div id="report-history"></div>
+    </section>
 
     <section class="block" id="settings">
       <h2>Settings</h2>
@@ -853,6 +893,7 @@ function renderCounter(){
       toast("Bill #" + o.billNo + " marked paid");
     });
   });
+  renderDailyReport();
 }
 
 /* Sales backup export: bills live in this browser's localStorage, so
@@ -906,6 +947,242 @@ function downloadSalesCSV(list, label){
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
   toast("Sales backup downloaded (" + list.length + " bills)");
 }
+
+/* ================= 8b. DAILY SALES REPORT =================
+   Day-wise summary over the saved bills: total billed, money
+   collected, items sold per category and per item, table counts
+   and a recent-days history. A bill counts on the calendar day it
+   was created (same day boundary as isToday). The aggregation
+   functions are pure and testable. */
+function r2(n){ return Math.round(n * 100) / 100; }
+function fmtDayKey(d){
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
+         "-" + String(d.getDate()).padStart(2, "0");
+}
+function dayKey(iso){
+  var d = new Date(iso);
+  return isNaN(d) ? "" : fmtDayKey(d);
+}
+function todayKey(){ return fmtDayKey(new Date()); }
+function shiftDayKey(key, delta){
+  var p = key.split("-");
+  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  d.setDate(d.getDate() + delta);
+  return fmtDayKey(d);
+}
+function dayLabel(key){
+  var p = key.split("-");
+  return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]))
+    .toLocaleDateString("en-IN", { weekday:"short", day:"2-digit", month:"short", year:"numeric" });
+}
+function categoryOfLine(line, menuList, cats){
+  var byId = null, byName = null;
+  menuList.forEach(function(m){
+    if (line.itemId && m.id === line.itemId) byId = m;
+    if (m.name === line.name) byName = m;
+  });
+  var item = byId || byName;
+  if (!item) return { id:"other", name:"Other" };
+  var cat = cats.filter(function(c){ return c.id === item.cat; })[0];
+  return cat ? { id:cat.id, name:cat.name } : { id:"other", name:"Other" };
+}
+function buildDailyReport(list, key, menuList, cats){
+  cats = cats || CATEGORIES; menuList = menuList || menu;
+  var day = list.filter(function(o){ return dayKey(o.at) === key; });
+  var r = { date:key, bills:day.length, billed:0, collected:0, unpaid:0, unpaidCount:0,
+    cgst:0, sgst:0, gst:0, pay:{ Cash:0, UPI:0, Card:0, other:0 },
+    categories:cats.map(function(c){ return { id:c.id, name:c.name, qty:0, amount:0 }; }),
+    other:{ id:"other", name:"Other", qty:0, amount:0 },
+    items:{}, itemList:[], tables:{}, tableList:[], totalQty:0, totalAmount:0 };
+  day.forEach(function(o){
+    var grand = Number(o.grand) || 0;
+    r.billed += grand; r.cgst += Number(o.cgst) || 0; r.sgst += Number(o.sgst) || 0;
+    if (o.paid){
+      r.collected += grand;
+      if (o.paymentMode === "Cash" || o.paymentMode === "UPI" || o.paymentMode === "Card")
+        r.pay[o.paymentMode] += grand;
+      else r.pay.other += grand;
+    } else { r.unpaid += grand; r.unpaidCount += 1; }
+    var seenTables = {};
+    (o.lines || []).forEach(function(l){
+      var qty = Number(l.qty) || 0;
+      var amt = r2((Number(l.price) || 0) * qty);
+      var cat = categoryOfLine(l, menuList, cats);
+      var bucket = cat.id === "other" ? r.other
+        : r.categories.filter(function(c){ return c.id === cat.id; })[0];
+      bucket.qty += qty; bucket.amount += amt;
+      if (!r.items[l.name]) r.items[l.name] = { name:l.name, qty:0, amount:0 };
+      r.items[l.name].qty += qty; r.items[l.name].amount += amt;
+      if (l.table) seenTables[l.table] = true;
+    });
+    Object.keys(seenTables).forEach(function(t){ r.tables[t] = (r.tables[t] || 0) + 1; });
+  });
+  r.billed = r2(r.billed); r.collected = r2(r.collected); r.unpaid = r2(r.unpaid);
+  r.cgst = r2(r.cgst); r.sgst = r2(r.sgst); r.gst = r2(r.cgst + r.sgst);
+  Object.keys(r.pay).forEach(function(k){ r.pay[k] = r2(r.pay[k]); });
+  r.categories.forEach(function(c){ c.amount = r2(c.amount); });
+  r.other.amount = r2(r.other.amount);
+  r.itemList = Object.keys(r.items).map(function(k){
+    var it = r.items[k]; it.amount = r2(it.amount); return it;
+  }).sort(function(a, b){
+    return b.qty - a.qty || b.amount - a.amount || (a.name < b.name ? -1 : 1);
+  });
+  r.itemList.forEach(function(it){ r.totalQty += it.qty; r.totalAmount += it.amount; });
+  r.totalAmount = r2(r.totalAmount);
+  r.tableList = Object.keys(r.tables).map(function(t){
+    return { table:t, orders:r.tables[t] };
+  }).sort(function(a, b){
+    var na = parseInt(String(a.table).replace(/\D/g, ""), 10) || 0;
+    var nb = parseInt(String(b.table).replace(/\D/g, ""), 10) || 0;
+    return na - nb || (a.table < b.table ? -1 : 1);
+  });
+  return r;
+}
+function buildReportHistory(list, endKey){
+  var out = [], scanned = 0;
+  while (out.length < 14 && scanned < 90){
+    var k = shiftDayKey(endKey, -scanned);
+    var day = list.filter(function(o){ return dayKey(o.at) === k; });
+    if (day.length){
+      out.push({ date:k, bills:day.length,
+        billed:r2(day.reduce(function(s, o){ return s + (Number(o.grand) || 0); }, 0)),
+        collected:r2(day.filter(function(o){ return o.paid; })
+          .reduce(function(s, o){ return s + (Number(o.grand) || 0); }, 0)) });
+    }
+    scanned += 1;
+  }
+  return out;
+}
+function buildReportCSV(r){
+  var rows = [];
+  rows.push(["Wrap Cane - Daily Sales Report"].map(csvCell).join(","));
+  rows.push(["Date", r.date].map(csvCell).join(","));
+  rows.push("");
+  rows.push("SUMMARY");
+  rows.push(["Total billed", r.billed.toFixed(2)].map(csvCell).join(","));
+  rows.push(["Collected (paid)", r.collected.toFixed(2)].map(csvCell).join(","));
+  rows.push(["Unpaid", r.unpaid.toFixed(2)].map(csvCell).join(","));
+  rows.push(["Unpaid bills", r.unpaidCount].map(csvCell).join(","));
+  rows.push(["Bills", r.bills].map(csvCell).join(","));
+  rows.push(["GST included (CGST+SGST)", r.gst.toFixed(2)].map(csvCell).join(","));
+  rows.push(["CGST", r.cgst.toFixed(2)].map(csvCell).join(","));
+  rows.push(["SGST", r.sgst.toFixed(2)].map(csvCell).join(","));
+  rows.push(["Cash", r.pay.Cash.toFixed(2)].map(csvCell).join(","));
+  rows.push(["UPI", r.pay.UPI.toFixed(2)].map(csvCell).join(","));
+  rows.push(["Card", r.pay.Card.toFixed(2)].map(csvCell).join(","));
+  if (r.pay.other) rows.push(["Not recorded", r.pay.other.toFixed(2)].map(csvCell).join(","));
+  rows.push("");
+  rows.push(["CATEGORY", "Qty", "Amount"].map(csvCell).join(","));
+  r.categories.forEach(function(c){
+    rows.push([c.name, c.qty, c.amount.toFixed(2)].map(csvCell).join(","));
+  });
+  if (r.other.qty) rows.push(["Other", r.other.qty, r.other.amount.toFixed(2)].map(csvCell).join(","));
+  rows.push(["TOTAL", r.totalQty, r.totalAmount.toFixed(2)].map(csvCell).join(","));
+  rows.push("");
+  rows.push(["ITEM", "Qty", "Amount"].map(csvCell).join(","));
+  r.itemList.forEach(function(it){
+    rows.push([it.name, it.qty, it.amount.toFixed(2)].map(csvCell).join(","));
+  });
+  rows.push(["TOTAL", r.totalQty, r.totalAmount.toFixed(2)].map(csvCell).join(","));
+  rows.push("");
+  rows.push(["TABLE", "Orders"].map(csvCell).join(","));
+  r.tableList.forEach(function(t){
+    rows.push([t.table, t.orders].map(csvCell).join(","));
+  });
+  return rows.join("\n");
+}
+function downloadReportCSV(){
+  var r = buildDailyReport(orders, reportDate, menu, CATEGORIES);
+  if (!r.bills){ toast("No bills on this day yet"); return; }
+  var blob = new Blob(["\ufeff" + buildReportCSV(r)], { type: "text/csv;charset=utf-8" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "wrap-cane-report-" + r.date + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+  toast("Daily report downloaded (" + r.bills + " bills)");
+}
+function renderDailyReport(){
+  var r = buildDailyReport(orders, reportDate, menu, CATEGORIES);
+  var dateInput = $("report-date");
+  if (dateInput && dateInput.value !== reportDate) dateInput.value = reportDate;
+  var nextBtn = $("report-next");
+  if (nextBtn) nextBtn.disabled = reportDate >= todayKey();
+  var body = $("report-body");
+  if (!body) return;
+  var stats =
+    '<div class="stat"><small>Total billed</small><b>' + money(r.billed) + '</b></div>' +
+    '<div class="stat"><small>Collected</small><b>' + money(r.collected) + '</b></div>' +
+    '<div class="stat"><small>Unpaid (' + r.unpaidCount + ' bills)</small><b>' + money(r.unpaid) + '</b></div>' +
+    '<div class="stat"><small>Bills</small><b>' + r.bills + '</b></div>' +
+    '<div class="stat"><small>GST included</small><b>' + money(r.gst) + '</b></div>' +
+    '<div class="stat"><small>Cash</small><b>' + money(r.pay.Cash) + '</b></div>' +
+    '<div class="stat"><small>UPI</small><b>' + money(r.pay.UPI) + '</b></div>' +
+    '<div class="stat"><small>Card</small><b>' + money(r.pay.Card) + '</b></div>' +
+    (r.pay.other ? '<div class="stat"><small>Not recorded</small><b>' + money(r.pay.other) + '</b></div>' : '');
+  var html = '<p class="report-day-label">' + esc(dayLabel(r.date)) + '</p>' +
+    '<div class="stat-grid">' + stats + '</div>';
+  if (!r.bills){
+    html += '<p class="empty">No bills on this day yet.</p>';
+  } else {
+    html += '<h3 class="report-h">Sold by category</h3>' +
+      '<table class="report-table"><tr><th>Category</th><th class="r">Qty</th><th class="r">Amount</th></tr>' +
+      r.categories.map(function(c){
+        return '<tr><td>' + esc(c.name) + '</td><td class="r">' + c.qty +
+          '</td><td class="r">' + money(c.amount) + '</td></tr>';
+      }).join("") +
+      (r.other.qty ? '<tr><td>Other</td><td class="r">' + r.other.qty +
+        '</td><td class="r">' + money(r.other.amount) + '</td></tr>' : '') +
+      '<tr class="total"><td>Total</td><td class="r">' + r.totalQty +
+      '</td><td class="r">' + money(r.totalAmount) + '</td></tr></table>';
+    html += '<h3 class="report-h">Items sold (best sellers first)</h3>' +
+      '<table class="report-table"><tr><th>Item</th><th class="r">Qty</th><th class="r">Amount</th></tr>' +
+      r.itemList.map(function(it){
+        return '<tr><td>' + esc(it.name) + '</td><td class="r">' + it.qty +
+          '</td><td class="r">' + money(it.amount) + '</td></tr>';
+      }).join("") +
+      '<tr class="total"><td>Total</td><td class="r">' + r.totalQty +
+      '</td><td class="r">' + money(r.totalAmount) + '</td></tr></table>';
+    html += '<h3 class="report-h">Orders by table</h3><div class="table-chips">' +
+      r.tableList.map(function(t){
+        return '<span class="chip">' + esc(t.table) + ' · ' + t.orders +
+          (t.orders === 1 ? ' order' : ' orders') + '</span>';
+      }).join("") + '</div>';
+  }
+  body.innerHTML = html;
+  var hist = buildReportHistory(orders, todayKey());
+  var histBox = $("report-history");
+  if (histBox){
+    histBox.innerHTML = hist.length ? hist.map(function(h){
+      return '<button class="history-row' + (h.date === reportDate ? ' sel' : '') +
+        '" data-report-day="' + h.date + '"><span><b>' + esc(dayLabel(h.date)) + '</b><br>' +
+        h.bills + (h.bills === 1 ? ' bill' : ' bills') + ' · collected ' + money(h.collected) +
+        '</span><span class="h-amt">' + money(h.billed) + '</span></button>';
+    }).join("") : '<p class="note">No sales days yet — your daily history will appear here.</p>';
+    Array.prototype.forEach.call(histBox.querySelectorAll("[data-report-day]"), function(b){
+      b.addEventListener("click", function(){
+        reportDate = b.getAttribute("data-report-day");
+        renderDailyReport();
+      });
+    });
+  }
+}
+var reportDate = todayKey();
+$("report-date").value = reportDate;
+$("report-prev").addEventListener("click", function(){
+  reportDate = shiftDayKey(reportDate, -1); renderDailyReport();
+});
+$("report-next").addEventListener("click", function(){
+  if (reportDate < todayKey()){ reportDate = shiftDayKey(reportDate, 1); renderDailyReport(); }
+});
+$("report-today").addEventListener("click", function(){
+  reportDate = todayKey(); renderDailyReport();
+});
+$("report-date").addEventListener("change", function(){
+  var v = this.value;
+  if (v){ reportDate = v > todayKey() ? todayKey() : v; renderDailyReport(); }
+});
+$("report-download").addEventListener("click", downloadReportCSV);
 
 /* ================= 9. SETTINGS & MENU EDITOR ================= */
 function renderVisit(){
